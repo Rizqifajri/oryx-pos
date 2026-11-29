@@ -3,7 +3,10 @@ import type { Db } from "@dio-sys-be/db";
 import { GLOBAL_ONLY_PERMISSIONS } from "../../common/constants/permissions";
 import { AppError } from "../../common/errors/app-error";
 import type { UserContext } from "../../common/types/user-context";
-import { assertTenantMatch } from "../../common/utils/assert-permission";
+import {
+  assertTenantMatch,
+  assertWithinOwnAccess,
+} from "../../common/utils/assert-permission";
 import { DRIZZLE } from "../../database/database.module";
 import { PermissionRepository } from "../permission/permission.repository";
 import { TenantRepository } from "../tenant/tenant.repository";
@@ -37,7 +40,7 @@ export class RoleService {
       if (!ctx.tenantId) {
         throw new AppError("Tenant context required", 400);
       }
-      if (ctx.tenantId !== tenantId) {
+      if (!ctx.tenantIds.includes(tenantId)) {
         throw new AppError("You do not have access to this tenant", 403);
       }
     }
@@ -88,7 +91,7 @@ export class RoleService {
         if (!input.tenantId) {
           input.tenantId = ctx.tenantId;
         }
-        if (input.tenantId !== ctx.tenantId) {
+        if (!ctx.tenantIds.includes(input.tenantId)) {
           throw new AppError(
             "You can only create roles in your own tenant",
             403,
@@ -115,7 +118,8 @@ export class RoleService {
       if (perms.length !== input.permissionIds.length) {
         throw new AppError("One or more permissions not found", 404);
       }
-      if (ctx.scope === "TENANT") {
+      // Global-only permissions never go on a tenant role, whoever edits it.
+      if (input.scope === "TENANT") {
         const forbidden = perms.find((p) =>
           GLOBAL_ONLY_PERMISSIONS.has(p.name),
         );
@@ -126,6 +130,11 @@ export class RoleService {
           );
         }
       }
+      assertWithinOwnAccess(
+        ctx,
+        perms.map((p) => p.name),
+        "You can't grant permissions you don't have yourself",
+      );
     }
 
     return await this.db.transaction(async (tx) => {
@@ -159,12 +168,31 @@ export class RoleService {
 
     if (ctx.scope === "TENANT") {
       assertTenantMatch(ctx, role.tenantId);
-      if (input.scope === "GLOBAL") {
-        throw new AppError(
-          "TENANT users cannot change role scope to GLOBAL",
-          403,
-        );
-      }
+    }
+
+    // Default roles are synced from role_presets; edit them there (GLOBAL).
+    if (role.presetKey) {
+      throw new AppError(
+        ctx.scope === "GLOBAL"
+          ? "This is a default role: edit it under Default Roles so every tenant gets the change"
+          : "Default roles are managed by the system",
+        403,
+        {
+        code: "ROLE_MANAGED",
+      });
+    }
+
+    // Editing a role changes everyone holding it, so it must not exceed the caller.
+    assertWithinOwnAccess(
+      ctx,
+      role.permissions.map((p) => p.name),
+      "You can't edit a role with more access than your own",
+    );
+
+    // Scope is fixed at creation: flipping it would leave tenantId stale and, for
+    // TENANT→GLOBAL, turn every user of that tenant into a super admin.
+    if (input.scope && input.scope !== role.scope) {
+      throw new AppError("Role scope cannot be changed", 400);
     }
 
     if (input.permissionIds) {
@@ -174,7 +202,8 @@ export class RoleService {
       if (perms.length !== input.permissionIds.length) {
         throw new AppError("One or more permissions not found", 404);
       }
-      if (ctx.scope === "TENANT") {
+      // Global-only permissions never go on a tenant role, whoever edits it.
+      if (role.scope === "TENANT") {
         const forbidden = perms.find((p) =>
           GLOBAL_ONLY_PERMISSIONS.has(p.name),
         );
@@ -185,15 +214,17 @@ export class RoleService {
           );
         }
       }
+      assertWithinOwnAccess(
+        ctx,
+        perms.map((p) => p.name),
+        "You can't grant permissions you don't have yourself",
+      );
     }
 
     return await this.db.transaction(async (tx) => {
       const updated = await this.roleRepo.updateRole(
         id,
-        {
-          name: input.name,
-          scope: input.scope,
-        },
+        { name: input.name },
         tx,
       );
 
@@ -215,6 +246,24 @@ export class RoleService {
     if (ctx.scope === "TENANT") {
       assertTenantMatch(ctx, role.tenantId);
     }
+
+    // Default roles are synced from role_presets; edit them there (GLOBAL).
+    if (role.presetKey) {
+      throw new AppError(
+        ctx.scope === "GLOBAL"
+          ? "This is a default role: edit it under Default Roles so every tenant gets the change"
+          : "Default roles are managed by the system",
+        403,
+        {
+        code: "ROLE_MANAGED",
+      });
+    }
+
+    assertWithinOwnAccess(
+      ctx,
+      role.permissions.map((p) => p.name),
+      "You can't delete a role with more access than your own",
+    );
 
     const holders = await this.roleRepo.countUsersWithRole(id);
     if (holders > 0) {

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { toast } from "sonner"
-import { Pencil, Plus, Trash2 } from "lucide-react"
+import { ArrowRightLeft, Pencil, Plus, Store, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -12,6 +12,10 @@ import { PERMISSIONS } from "@/constants/permissions"
 import { cn } from "@/lib/utils"
 import type { ApiError } from "@/lib/api"
 import { useRoles } from "@/features/role/hooks/use-roles"
+import { withinOwnAccess } from "@/features/role/lib/access"
+import { useMe } from "@/features/auth/hooks/use-me"
+import { BranchAccessDialog } from "@/features/branch/components/branch-access-dialog"
+import { MoveUserDialog } from "@/features/branch/components/move-user-dialog"
 
 import { useUsers, useDeleteUser } from "../hooks/use-users"
 import { UserFormDialog } from "./user-form-dialog"
@@ -33,6 +37,15 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
   const [formOpen, setFormOpen] = useState(false)
   const [editTarget, setEditTarget] = useState<User | undefined>()
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
+  const [accessTarget, setAccessTarget] = useState<User | null>(null)
+  const [moveTarget, setMoveTarget] = useState<User | null>(null)
+
+  // Master users see staff of every outlet; name each row's outlet.
+  const { data: me } = useMe()
+  const branches = me?.branches ?? []
+  const showOutlet = me?.scope === "TENANT" && branches.length > 0
+  const outletName = (tenantId: string) =>
+    branches.find((b) => b.id === tenantId)?.name ?? "Main outlet"
 
   const apiError = error as ApiError | null
 
@@ -68,6 +81,9 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
               <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Name</th>
               <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Email</th>
               <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Role</th>
+              {showOutlet && (
+                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Outlet</th>
+              )}
               <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Created</th>
               <th className="px-4 py-2.5 text-right font-medium text-muted-foreground">Actions</th>
             </tr>
@@ -86,7 +102,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
 
             {!isLoading && isError && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center">
+                <td colSpan={showOutlet ? 6 : 5} className="px-4 py-8 text-center">
                   <p className="text-sm font-medium text-destructive">
                     {apiError?.statusCode === 403
                       ? "You don't have permission to view users."
@@ -98,7 +114,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
 
             {!isLoading && !isError && users.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                <td colSpan={showOutlet ? 6 : 5} className="px-4 py-8 text-center text-muted-foreground">
                   No users found.
                 </td>
               </tr>
@@ -106,6 +122,9 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
 
             {users.map((user) => {
               const role = roleOf(user.roleId)
+              // Same rule as the API: no managing someone with more access, nor deleting yourself.
+              const canEdit = !role || withinOwnAccess(role, me)
+              const canDelete = canEdit && user.id !== me?.id
               return (
                 <tr key={user.id} className="border-b last:border-0 hover:bg-muted/30">
                   <td className="px-4 py-3 font-medium">{user.name}</td>
@@ -123,19 +142,48 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
                           {role.scope === "GLOBAL" ? "· Global" : "· Tenant"}
                         </span>
                       </span>
+                    ) : user.roleName ? (
+                      <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-600/20">
+                        {user.roleName}
+                      </span>
                     ) : (
                       <span className="text-muted-foreground text-xs font-mono">{user.roleId.slice(-8)}</span>
                     )}
                   </td>
+                  {showOutlet && (
+                    <td className="px-4 py-3 text-muted-foreground">{outletName(user.tenantId)}</td>
+                  )}
                   <td className="px-4 py-3 text-muted-foreground text-xs">{formatDate(user.createdAt)}</td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1">
+                      {showOutlet &&
+                        user.tenantId === me?.homeTenantId &&
+                        role?.permissions?.some((p) => p.name === "branch:list") &&
+                        !role.permissions.some((p) => p.name === "branch:manage") && (
+                        <PermissionGuard permissions={PERMISSIONS.BRANCH_MANAGE}>
+                          <Button size="icon-sm" variant="ghost" onClick={() => setAccessTarget(user)}>
+                            <Store />
+                            <span className="sr-only">Branch access</span>
+                          </Button>
+                        </PermissionGuard>
+                      )}
+                      {showOutlet && canDelete && (
+                        <PermissionGuard permissions={PERMISSIONS.BRANCH_MANAGE}>
+                          <Button size="icon-sm" variant="ghost" onClick={() => setMoveTarget(user)}>
+                            <ArrowRightLeft />
+                            <span className="sr-only">Move to another outlet</span>
+                          </Button>
+                        </PermissionGuard>
+                      )}
+                      {canEdit && (
                       <PermissionGuard permissions={PERMISSIONS.USER_MANAGE}>
                         <Button size="icon-sm" variant="ghost" onClick={() => openEdit(user)}>
                           <Pencil />
                           <span className="sr-only">Edit</span>
                         </Button>
                       </PermissionGuard>
+                      )}
+                      {canDelete && (
                       <PermissionGuard permissions={PERMISSIONS.USER_MANAGE}>
                         <Button
                           size="icon-sm"
@@ -147,6 +195,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
                           <span className="sr-only">Delete</span>
                         </Button>
                       </PermissionGuard>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -160,8 +209,12 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
         open={formOpen}
         onOpenChange={setFormOpen}
         editTarget={editTarget}
-        filterTenantId={tenantId}
+        // Editing loads the roles of the user's own outlet.
+        filterTenantId={editTarget?.tenantId ?? tenantId}
       />
+
+      <BranchAccessDialog user={accessTarget} onOpenChange={(open) => !open && setAccessTarget(null)} />
+      <MoveUserDialog user={moveTarget} onOpenChange={(open) => !open && setMoveTarget(null)} />
 
       <ConfirmationModal
         open={!!deleteTarget}

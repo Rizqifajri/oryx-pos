@@ -78,6 +78,9 @@ async function main() {
       `SELECT r.id, r.name, t.name AS tenant_name
        FROM roles r JOIN tenants t ON t.id = r.tenant_id
        WHERE r.scope = 'TENANT' AND r.name IN ('Admin', 'Owner')
+         AND r.preset_key IS NULL
+         -- Branches run on their default roles; branch:* means nothing there.
+         AND t.parent_tenant_id IS NULL
        ORDER BY t.name`,
     );
 

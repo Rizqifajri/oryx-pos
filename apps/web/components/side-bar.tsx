@@ -8,6 +8,7 @@ import {
   BookOpen,
   ChefHat,
   Building2,
+  Store,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -89,6 +90,7 @@ const navGroups: NavGroup[] = [
     items: [
       { title: "Users", href: "/users", icon: Users, permissions: [PERMISSIONS.USER_LIST] },
       { title: "Roles", href: "/roles", icon: ShieldCheck, permissions: [PERMISSIONS.ROLE_LIST] },
+      { title: "Branches", href: "/branches", icon: Store, permissions: [PERMISSIONS.BRANCH_LIST] },
     ],
   },
   {
@@ -97,6 +99,7 @@ const navGroups: NavGroup[] = [
     items: [
       { title: "Users", href: "/users", icon: Users, permissions: [PERMISSIONS.USER_LIST] },
       { title: "Roles", href: "/roles", icon: ShieldCheck, permissions: [PERMISSIONS.ROLE_LIST] },
+      { title: "Default Roles", href: "/default-roles", icon: ShieldCheck, permissions: [PERMISSIONS.ROLE_LIST] },
       { title: "Permissions", href: "/permissions", icon: Lock, permissions: [PERMISSIONS.PERMISSION_LIST] },
       { title: "Tenants", href: "/tenants", icon: Building2, permissions: [PERMISSIONS.TENANT_LIST] },
     ],

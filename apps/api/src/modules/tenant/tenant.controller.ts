@@ -13,7 +13,16 @@ import { RequirePermissions } from "../../common/decorators/require-permissions.
 import { GlobalScopeGuard } from "../../common/guards/global-scope.guard";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import type { UserContext } from "../../common/types/user-context";
+import { BranchService } from "./branch.service";
 import {
+  type MoveUserInput,
+  moveUserSchema,
+  type BranchAccessInput,
+  branchAccessSchema,
+  type PushMenuInput,
+  pushMenuSchema,
+  type CreateBranchInput,
+  createBranchSchema,
   type CreateTenantInput,
   createTenantSchema,
   type UpdateTenantInput,
@@ -23,7 +32,10 @@ import { TenantService } from "./tenant.service";
 
 @Controller("tenants")
 export class TenantController {
-  constructor(private readonly tenantService: TenantService) {}
+  constructor(
+    private readonly tenantService: TenantService,
+    private readonly branchService: BranchService,
+  ) {}
 
   // List tenants - accessible by both GLOBAL and TENANT scoped users
   // GLOBAL users see all tenants, TENANT users see only their own
@@ -70,6 +82,105 @@ export class TenantController {
     return {
       success: true,
       message: "Tenant deleted successfully",
+    };
+  }
+
+  // Branches of the caller's master tenant. Declared before /:id for the same
+  // reason as /me.
+  @Get("branches")
+  @RequirePermissions("branch:list", "branch:manage")
+  async listBranches(@CurrentUser() user: UserContext) {
+    return {
+      success: true,
+      data: await this.branchService.listBranches(user),
+    };
+  }
+
+  @Get("branches/summary")
+  @RequirePermissions("branch:list", "branch:manage")
+  async branchSummary(@CurrentUser() user: UserContext) {
+    return { success: true, data: await this.branchService.summary(user) };
+  }
+
+  @Post("branches/push-menu")
+  @RequirePermissions("branch:manage")
+  async pushMenu(
+    @CurrentUser() user: UserContext,
+    @Body(new ZodValidationPipe(pushMenuSchema)) body: PushMenuInput,
+  ) {
+    return { success: true, data: await this.branchService.pushMenu(user, body) };
+  }
+
+  @Get("branches/access/:userId")
+  @RequirePermissions("branch:manage")
+  async getUserBranches(
+    @CurrentUser() user: UserContext,
+    @Param("userId") userId: string,
+  ) {
+    return {
+      success: true,
+      data: await this.branchService.getUserBranches(user, userId),
+    };
+  }
+
+  @Patch("branches/move-user/:userId")
+  @RequirePermissions("branch:manage")
+  async moveUser(
+    @CurrentUser() user: UserContext,
+    @Param("userId") userId: string,
+    @Body(new ZodValidationPipe(moveUserSchema)) body: MoveUserInput,
+  ) {
+    return {
+      success: true,
+      data: await this.branchService.moveUser(user, userId, body),
+    };
+  }
+
+  @Patch("branches/access/:userId")
+  @RequirePermissions("branch:manage")
+  async setUserBranches(
+    @CurrentUser() user: UserContext,
+    @Param("userId") userId: string,
+    @Body(new ZodValidationPipe(branchAccessSchema)) body: BranchAccessInput,
+  ) {
+    return {
+      success: true,
+      data: await this.branchService.setUserBranches(user, userId, body.tenantIds),
+    };
+  }
+
+  @Post("branches")
+  @RequirePermissions("branch:manage")
+  async createBranch(
+    @CurrentUser() user: UserContext,
+    @Body(new ZodValidationPipe(createBranchSchema)) body: CreateBranchInput,
+  ) {
+    return {
+      success: true,
+      data: await this.branchService.createBranch(user, body),
+    };
+  }
+
+  @Patch("branches/:id")
+  @RequirePermissions("branch:manage")
+  async updateBranch(
+    @CurrentUser() user: UserContext,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(updateTenantSchema)) body: UpdateTenantInput,
+  ) {
+    return {
+      success: true,
+      data: await this.branchService.updateBranch(user, id, body),
+    };
+  }
+
+  @Delete("branches/:id")
+  @RequirePermissions("branch:manage")
+  async deleteBranch(@CurrentUser() user: UserContext, @Param("id") id: string) {
+    await this.branchService.deleteBranch(user, id);
+    return {
+      success: true,
+      message: "Branch deleted successfully",
     };
   }
 

@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { PageHeader } from "@/components/page-header"
 import { TenantFilter } from "@/components/tenant-filter"
+import { PushMenuButton } from "@/features/branch/components/push-menu-dialog"
 import { CategorySection } from "../components/category-section"
 import { MenuSection } from "../components/menu-section"
 
@@ -19,7 +20,12 @@ export function MenuPage() {
       <PageHeader
         title="Menu"
         description="Items and categories. Changes appear on guests’ QR menus instantly."
-        actions={<TenantFilter value={tenantId} onChange={setTenantId} />}
+        actions={
+          <div className="flex items-center gap-2">
+            <PushMenuButton />
+            <TenantFilter value={tenantId} onChange={setTenantId} />
+          </div>
+        }
       />
 
       <div className="flex gap-1 border-b">

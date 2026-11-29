@@ -31,4 +31,6 @@ export const menus = pgTable("menus", {
   // Soft delete: non-null means the menu is deleted and hidden from listings,
   // while the row stays so order history can still resolve its name.
   deletedAt: timestamp("deleted_at"),
+  // On a branch menu: the master menu it was copied/pushed from.
+  sourceMenuId: uuid("source_menu_id"),
 });

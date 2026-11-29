@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { Db } from "@dio-sys-be/db";
-import { users } from "@dio-sys-be/db/schema";
-import { eq } from "drizzle-orm";
+import { roles, userBranchAccess, users } from "@dio-sys-be/db/schema";
+import { eq, inArray } from "drizzle-orm";
 import { DRIZZLE } from "../../database/database.module";
 
 /**
@@ -30,6 +30,15 @@ export class UserRepository {
       .select(safeUserFields)
       .from(users)
       .where(eq(users.tenantId, tenantId));
+  }
+
+  /** Users of several tenants (master + branches), with the role name since the caller's role list only covers one tenant. */
+  async findUsersByTenantIds(tenantIds: string[]) {
+    return await this.db
+      .select({ ...safeUserFields, roleName: roles.name })
+      .from(users)
+      .innerJoin(roles, eq(roles.id, users.roleId))
+      .where(inArray(users.tenantId, tenantIds));
   }
 
   async findUserById(id: string) {
@@ -74,6 +83,23 @@ export class UserRepository {
       .where(eq(users.id, id))
       .returning(safeUserFields);
     return result[0] || null;
+  }
+
+  /**
+   * Moves a user to another outlet with a role of that outlet. Their refresh
+   * token is revoked (they sign in again into the new outlet) and branch
+   * access assignments, which only mean something on the main tenant, are dropped.
+   */
+  async moveUser(id: string, tenantId: string, roleId: string) {
+    return await this.db.transaction(async (tx) => {
+      await tx.delete(userBranchAccess).where(eq(userBranchAccess.userId, id));
+      const [moved] = await tx
+        .update(users)
+        .set({ tenantId, roleId, refreshToken: null, refreshTokenExpiresAt: null })
+        .where(eq(users.id, id))
+        .returning(safeUserFields);
+      return moved ?? null;
+    });
   }
 
   async deleteUser(id: string) {

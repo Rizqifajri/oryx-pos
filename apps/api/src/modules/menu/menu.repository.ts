@@ -169,6 +169,15 @@ export class MenuRepository {
     return result;
   }
 
+  /** Counts every menu row (soft-deleted too) still using this image value. */
+  async countMenusByImage(imageUrl: string) {
+    const [row] = await this.db
+      .select({ n: count() })
+      .from(menus)
+      .where(eq(menus.imageUrl, imageUrl));
+    return row?.n ?? 0;
+  }
+
   /** Soft-deletes a menu by stamping deletedAt; the row is preserved. */
   async deleteMenu(id: string) {
     const result = await this.db

@@ -1,6 +1,8 @@
 "use client"
 
 import { useMe } from "@/features/auth/hooks/use-me"
+import { getActiveTenantId } from "@/lib/api"
+import { BranchesOverview } from "../components/branches-overview"
 import { SuperAdminDashboardPage } from "./super-admin-dashboard"
 import { TenantDashboardPage } from "./tenant-dashboard"
 
@@ -16,5 +18,17 @@ export function DashboardPage() {
   }
 
   if (me.scope === "GLOBAL") return <SuperAdminDashboardPage />
-  return <TenantDashboardPage tenantId={me.tenantId ?? ""} permissions={me.permissions} />
+
+  // A master outside any branch also sees every outlet at a glance.
+  const showOutlets = me.branches.length > 0 && !getActiveTenantId()
+  return (
+    <>
+      {showOutlets && (
+        <div className="px-6 pt-6">
+          <BranchesOverview />
+        </div>
+      )}
+      <TenantDashboardPage tenantId={me.tenantId ?? ""} permissions={me.permissions} />
+    </>
+  )
 }

@@ -2,7 +2,10 @@ import { Injectable } from "@nestjs/common";
 import bcrypt from "bcrypt";
 import { AppError } from "../../common/errors/app-error";
 import type { UserContext } from "../../common/types/user-context";
-import { assertTenantMatch } from "../../common/utils/assert-permission";
+import {
+  assertTenantMatch,
+  assertWithinOwnAccess,
+} from "../../common/utils/assert-permission";
 import { RoleRepository } from "../role/role.repository";
 import { TenantRepository } from "../tenant/tenant.repository";
 import { UserRepository } from "./user.repository";
@@ -16,11 +19,23 @@ export class UserService {
     private readonly tenantRepo: TenantRepository,
   ) {}
 
+  /** Refuses to act on a role (or a holder of it) that grants more than the caller has. */
+  private async assertRoleWithinOwnAccess(ctx: UserContext, roleId: string, message: string) {
+    const role = await this.roleRepo.findRoleById(roleId);
+    if (!role) throw new AppError("Role not found", 404);
+    assertWithinOwnAccess(ctx, role.permissions.map((p) => p.name), message);
+    return role;
+  }
+
   async listUsers(ctx: UserContext) {
     // Permission check now handled by route middleware
     if (ctx.scope === "TENANT") {
       if (!ctx.tenantId) {
         throw new AppError("Tenant context required", 400);
+      }
+      // A master user not inside a branch sees staff of every accessible branch too.
+      if (ctx.tenantId === ctx.homeTenantId && ctx.tenantIds.length > 1) {
+        return await this.userRepo.findUsersByTenantIds(ctx.tenantIds);
       }
       return await this.userRepo.findUsersByTenantId(ctx.tenantId);
     }
@@ -34,7 +49,7 @@ export class UserService {
       if (!ctx.tenantId) {
         throw new AppError("Tenant context required", 400);
       }
-      if (ctx.tenantId !== tenantId) {
+      if (!ctx.tenantIds.includes(tenantId)) {
         throw new AppError("You do not have access to this tenant", 403);
       }
     }
@@ -65,10 +80,11 @@ export class UserService {
     // Permission check now handled by route middleware
 
     // First, fetch the role to determine scope
-    const role = await this.roleRepo.findRoleById(input.roleId);
-    if (!role) {
-      throw new AppError("Role not found", 404);
-    }
+    const role = await this.assertRoleWithinOwnAccess(
+      ctx,
+      input.roleId,
+      "You can't give a role with more access than your own",
+    );
 
     // Handle user creation based on role scope
     if (role.scope === "GLOBAL") {
@@ -91,14 +107,14 @@ export class UserService {
         if (!input.tenantId) {
           input.tenantId = ctx.tenantId;
         }
-        if (input.tenantId !== ctx.tenantId) {
+        if (!ctx.tenantIds.includes(input.tenantId)) {
           throw new AppError(
-            "You can only create users in your own tenant",
+            "You can only create users in your own tenant or its branches",
             403,
           );
         }
-        // Verify role belongs to their tenant
-        if (role.tenantId !== ctx.tenantId) {
+        // Verify role belongs to their tenant (or an accessible branch)
+        if (!role.tenantId || !ctx.tenantIds.includes(role.tenantId)) {
           throw new AppError("Role does not belong to your tenant", 403);
         }
       }
@@ -147,13 +163,26 @@ export class UserService {
       assertTenantMatch(ctx, user.tenantId);
     }
 
+    // Protects e.g. the owner's password and role from a Manager.
+    await this.assertRoleWithinOwnAccess(
+      ctx,
+      user.roleId,
+      "You can't edit a user who has more access than you",
+    );
+
+    if (input.roleId && input.roleId !== user.roleId && user.id === ctx.userId) {
+      throw new AppError("You can't change your own role", 403);
+    }
+
     if (input.roleId) {
-      const role = await this.roleRepo.findRoleById(input.roleId);
-      if (!role) {
-        throw new AppError("Role not found", 404);
-      }
-      if (ctx.scope === "TENANT" && role.tenantId !== ctx.tenantId) {
-        throw new AppError("Role does not belong to your tenant", 403);
+      const role = await this.assertRoleWithinOwnAccess(
+        ctx,
+        input.roleId,
+        "You can't give a role with more access than your own",
+      );
+      // The role must belong to the user's own tenant (a master may edit branch staff).
+      if (ctx.scope === "TENANT" && role.tenantId !== user.tenantId) {
+        throw new AppError("Role does not belong to the user's tenant", 403);
       }
     }
 
@@ -192,6 +221,15 @@ export class UserService {
     if (ctx.scope === "TENANT") {
       assertTenantMatch(ctx, user.tenantId);
     }
+
+    if (user.id === ctx.userId) {
+      throw new AppError("You can't delete your own account", 403);
+    }
+    await this.assertRoleWithinOwnAccess(
+      ctx,
+      user.roleId,
+      "You can't delete a user who has more access than you",
+    );
 
     return await this.userRepo.deleteUser(id);
   }

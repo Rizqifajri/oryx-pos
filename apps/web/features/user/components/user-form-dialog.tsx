@@ -25,6 +25,8 @@ import {
 } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 import { useRoles } from "@/features/role/hooks/use-roles"
+import { sortRoles, withinOwnAccess } from "@/features/role/lib/access"
+import { useMe } from "@/features/auth/hooks/use-me"
 
 import {
   createUserSchema,
@@ -49,7 +51,13 @@ export function UserFormDialog({ open, onOpenChange, editTarget, filterTenantId 
   const isEdit = !!editTarget
   const { mutate: create, isPending: creating } = useCreateUser(filterTenantId)
   const { mutate: update, isPending: updating } = useUpdateUser()
-  const { data: roles = [] } = useRoles(filterTenantId)
+  const { data: allRoles = [] } = useRoles(filterTenantId)
+  const { data: me } = useMe()
+  // Only roles within the caller's own access can be given (the API enforces it too).
+  const isSelf = isEdit && editTarget.id === me?.id
+  const roles = isSelf
+    ? allRoles.filter((r) => r.id === editTarget.roleId) // your own role is fixed
+    : sortRoles(allRoles.filter((r) => withinOwnAccess(r, me)))
   const isPending = creating || updating
 
   const createForm = useForm<CreateUserValues>({
@@ -98,6 +106,13 @@ export function UserFormDialog({ open, onOpenChange, editTarget, filterTenantId 
   const scopeBadge = (roleId: string) => {
     const role = roles.find((r) => r.id === roleId)
     if (!role) return null
+    if (role.presetKey) {
+      return (
+        <p className="text-xs text-muted-foreground">
+          {role.presetDescription ?? "Default role"}
+        </p>
+      )
+    }
     return (
       <span className={cn(
         "ml-1.5 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset",
@@ -174,12 +189,17 @@ export function UserFormDialog({ open, onOpenChange, editTarget, filterTenantId 
                     {...register("roleId")}
                   >
                     <option value="">Select a role</option>
+                    {/* Picking a default role is all a new staff account needs. */}
                     {roles.map((role) => (
                       <option key={role.id} value={role.id}>
-                        {role.name} ({role.scope === "GLOBAL" ? "Global — full access" : "Tenant"})
+                        {role.name}
+                        {role.presetKey ? " (default)" : role.scope === "GLOBAL" ? " (Global — full access)" : " (custom)"}
                       </option>
                     ))}
                   </select>
+                  {isSelf && (
+                    <p className="text-xs text-muted-foreground">You can&apos;t change your own role.</p>
+                  )}
                   {/* Scope hint */}
                   {(() => {
                     const watchedRoleId = isEdit

@@ -5,4 +5,6 @@ export type User = {
   name: string
   email: string
   createdAt: string
+  /** Only on the combined master + branches list. */
+  roleName?: string
 }
