@@ -15,11 +15,7 @@ export function UsersPage() {
       <PageHeader
         title="Users"
         description="Staff accounts. What each person can do comes from their role."
-        actions={
-          me?.scope === "GLOBAL" && (
-            <TenantFilter value={selectedTenantId} onChange={setSelectedTenantId} />
-          )
-        }
+        actions={me && <TenantFilter value={selectedTenantId} onChange={setSelectedTenantId} outlets />}
       />
       <UserSection tenantId={selectedTenantId} />
     </div>

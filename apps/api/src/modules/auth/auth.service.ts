@@ -6,29 +6,16 @@ import bcrypt from "bcrypt";
 import { jwtVerify, SignJWT } from "jose";
 import { GLOBAL_ONLY_PERMISSIONS } from "../../common/constants/permissions";
 import { AppError } from "../../common/errors/app-error";
+import type { UserContext } from "../../common/types/user-context";
+import { findFreeSlug, generateSlug } from "../../common/utils/slug";
 import { DRIZZLE } from "../../database/database.module";
+import { RoleRepository } from "../role/role.repository";
 import { AuthRepository } from "./auth.repository";
 import type {
   LoginInput,
   RefreshTokenInput,
   RegisterInput,
 } from "./auth.schema";
-
-const generateSlug = (name: string): string => {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-};
-
-const generateRandomSuffix = (length: number): string => {
-  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-  let result = "";
-  for (let i = 0; i < length; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
-};
 
 const parseExpiresIn = (expiresIn: string): Date => {
   const match = expiresIn.match(/^(\d+)([smhd])$/);
@@ -58,6 +45,7 @@ export class AuthService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Db,
     private readonly authRepo: AuthRepository,
+    private readonly roleRepo: RoleRepository,
   ) {}
 
   async register(input: RegisterInput) {
@@ -66,17 +54,12 @@ export class AuthService {
       throw new AppError("Email already registered", 409);
     }
 
-    let slug = generateSlug(input.tenantName);
-    let slugExists = await this.authRepo.findTenantBySlug(slug);
-    let retries = 0;
+    const base = generateSlug(input.tenantName);
+    const slug = await findFreeSlug(base, base, (s) =>
+      this.authRepo.findTenantBySlug(s),
+    );
 
-    while (slugExists && retries < 3) {
-      slug = `${generateSlug(input.tenantName)}-${generateRandomSuffix(4)}`;
-      slugExists = await this.authRepo.findTenantBySlug(slug);
-      retries++;
-    }
-
-    if (slugExists) {
+    if (!slug) {
       throw new AppError(
         "Unable to create tenant, please try a different name",
         409,
@@ -120,6 +103,8 @@ export class AuthService {
       );
 
       await this.authRepo.createRolePermissions(rolePermissionRows, tx);
+      // Ready-made staff roles (Manager, Cashier, ...) next to the owner's Admin.
+      await this.roleRepo.syncPresetRoles([tenant.id], tx);
 
       const hashedPassword = await bcrypt.hash(input.password, 12);
 
@@ -228,7 +213,6 @@ export class AuthService {
     }
 
     const userId = payload.sub as string;
-    const tenantId = payload.tenantId as string | null;
 
     // Validate token against DB — catches revoked tokens
     const storedUser = await this.authRepo.findUserById(userId);
@@ -254,6 +238,9 @@ export class AuthService {
       throw new AppError("Account configuration error", 500);
     }
 
+    // The user's current tenant, not the one baked into the old token: staff
+    // can be moved between outlets.
+    const tenantId = storedUser.tenantId;
     // For global users (tenantId = null), tenant lookup is not needed
     let tenant = null;
     if (tenantId) {
@@ -306,8 +293,8 @@ export class AuthService {
     await this.authRepo.clearUserRefreshToken(userId);
   }
 
-  async getCurrentUserWithPermissions(userId: string) {
-    const user = await this.authRepo.findUserById(userId);
+  async getCurrentUserWithPermissions(ctx: UserContext) {
+    const user = await this.authRepo.findUserById(ctx.userId);
     if (!user) {
       throw new AppError("User not found", 404);
     }
@@ -323,9 +310,21 @@ export class AuthService {
       id: user.id,
       email: user.email,
       name: user.name,
-      tenantId: user.tenantId,
+      tenantId: ctx.tenantId,
+      homeTenantId: user.tenantId,
       scope: roleWithPermissions.scope,
       permissions: roleWithPermissions.permissions,
+      // Branches this user can switch into via X-Tenant-Id.
+      branches:
+        user.tenantId &&
+        (roleWithPermissions.permissions.includes("branch:manage") ||
+          roleWithPermissions.permissions.includes("branch:list"))
+          ? await this.authRepo.findAccessibleBranches(
+              user.id,
+              user.tenantId,
+              roleWithPermissions.permissions.includes("branch:manage"),
+            )
+          : [],
     };
   }
 }

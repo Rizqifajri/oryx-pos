@@ -1,6 +1,6 @@
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
-import { api, type ApiError } from "@/lib/api"
+import { api, clearSession, getActiveTenantId, type ApiError } from "@/lib/api"
 
 import type { LoginInput } from "../schemas/login"
 import type { RegisterPayload } from "../schemas/register"
@@ -29,10 +29,6 @@ function setTokenCookie(name: string, value: string, days = 7) {
   const isSecure = window.location.protocol === "https:"
   const secureFlag = isSecure ? "; Secure" : ""
   document.cookie = `${name}=${value}; expires=${expires}; path=/; SameSite=Lax${secureFlag}`
-}
-
-function deleteTokenCookie(name: string) {
-  document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`
 }
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
@@ -67,18 +63,15 @@ function persistSession(data: LoginData) {
   setTokenCookie("access_token", data?.accessToken)
 }
 
-export function clearSession() {
-  localStorage.removeItem("access_token")
-  localStorage.removeItem("refresh_token")
-  localStorage.removeItem("user")
-  deleteTokenCookie("access_token")
-}
+export { clearSession }
 
 export function getStoredUser(): LoginData["user"] | null {
   if (typeof window === "undefined") return null
   try {
     const raw = localStorage.getItem("user")
-    return raw ? (JSON.parse(raw) as LoginData["user"]) : null
+    const user = raw ? (JSON.parse(raw) as LoginData["user"]) : null
+    // Inside a branch, tenantId-scoped calls must target the branch, not the login tenant.
+    return user ? { ...user, tenantId: getActiveTenantId() ?? user.tenantId } : null
   } catch {
     return null
   }
@@ -86,11 +79,16 @@ export function getStoredUser(): LoginData["user"] | null {
 
 export function useLogin() {
   const router = useRouter()
+  const queryClient = useQueryClient()
 
   return useMutation<LoginData, ApiError, LoginInput>({
     mutationFn: (credentials) =>
       api.post<LoginData>("/auth/login", credentials),
     onSuccess: (data) => {
+      // Start clean even if the previous session ended without a logout
+      // (expired token, closed tab): no cached data or branch of another account.
+      clearSession()
+      queryClient.clear()
       persistSession(data)
 
       const params = new URLSearchParams(window.location.search)
@@ -112,12 +110,20 @@ export function useRegister() {
 }
 
 export function useLogout() {
-  const router = useRouter()
+  const queryClient = useQueryClient()
 
   return useMutation<void, ApiError, void>({
-    mutationFn: async () => clearSession(),
-    onSuccess: () => {
-      router.push("/login")
+    mutationFn: async () => {
+      // Revoke the refresh token server-side; never let a failure block logout.
+      // No branch header: a stale branch must not trigger the fallback reload mid-logout.
+      await api.post("/auth/logout", undefined, { headers: { "X-Tenant-Id": "" } }).catch(() => {})
+    },
+    onSettled: () => {
+      clearSession()
+      queryClient.clear()
+      // A full page load also resets in-memory state (POS cart, contexts), so
+      // the next login renders only its own data.
+      window.location.replace("/login")
     },
   })
 }

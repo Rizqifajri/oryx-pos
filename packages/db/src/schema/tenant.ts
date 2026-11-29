@@ -1,4 +1,4 @@
-import { boolean, date, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, type AnyPgColumn, pgTable, text, uuid } from "drizzle-orm/pg-core";
 
 export const tenants = pgTable("tenants", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -15,5 +15,7 @@ export const tenants = pgTable("tenants", {
   province: text("province"),
   city: text("city"),
   plan: text("plan"),
+  // Set on a branch: the master tenant that manages it. One level only.
+  parentTenantId: uuid("parent_tenant_id").references((): AnyPgColumn => tenants.id),
   createdAt: date("created_at").notNull().defaultNow(),
 });

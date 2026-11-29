@@ -64,6 +64,11 @@ axiosInstance.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
+    const activeTenant = getActiveTenantId()
+    // A request may opt out by passing its own value ("" = no branch).
+    if (activeTenant && config.headers["X-Tenant-Id"] === undefined) {
+      config.headers["X-Tenant-Id"] = activeTenant
+    }
     return config
   },
   (error: AxiosError) => Promise.reject(normalizeError(error as AxiosError<ApiErrorEnvelope>))
@@ -93,6 +98,11 @@ axiosInstance.interceptors.response.use(
       if (typeof window !== "undefined") {
         window.location.href = "/login"
       }
+    }
+
+    // The stored branch was deleted or access was revoked: fall back to the master.
+    if (error.response?.data?.code === "BRANCH_FORBIDDEN" && getActiveTenantId()) {
+      switchActiveTenant(null)
     }
 
     return Promise.reject(normalizeError(error))
@@ -138,11 +148,43 @@ function deleteTokenCookie(name: string) {
   document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`
 }
 
+// ─── Active branch ────────────────────────────────────────────────────────────
+
+/** Branch a master-tenant user is working in; the API checks it on every request. */
+const ACTIVE_TENANT_KEY = "active_tenant_id"
+
+export function getActiveTenantId(): string | null {
+  if (typeof window === "undefined") return null
+  try {
+    return localStorage.getItem(ACTIVE_TENANT_KEY)
+  } catch {
+    return null
+  }
+}
+
+/** Switches branch (null = back to the master) and reloads so no data from the previous tenant survives. */
+export function switchActiveTenant(id: string | null) {
+  try {
+    if (id) localStorage.setItem(ACTIVE_TENANT_KEY, id)
+    else localStorage.removeItem(ACTIVE_TENANT_KEY)
+    // The POS cart holds menu ids of the tenant it was filled in.
+    localStorage.removeItem("dio_cart")
+  } catch {}
+  window.location.reload()
+}
+
+// Everything tied to the signed-in account. Device preferences (kitchen theme
+// and settings) and guest table sessions are deliberately kept.
+const SESSION_KEYS = ["access_token", "refresh_token", "user", ACTIVE_TENANT_KEY, "dio_cart"]
+
+/** The one place a session is wiped: logout, a failed refresh, and before each login. */
 export function clearSession() {
   if (typeof window === "undefined") return
-  localStorage.removeItem("access_token")
-  localStorage.removeItem("refresh_token")
-  localStorage.removeItem("user")
+  for (const key of SESSION_KEYS) {
+    try {
+      localStorage.removeItem(key)
+    } catch {}
+  }
   deleteTokenCookie("access_token")
 }
 

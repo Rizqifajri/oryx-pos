@@ -209,7 +209,10 @@ export class MenuService {
     if (
       imageUrl !== undefined &&
       menu.imageUrl &&
-      toStoredImage(menu.imageUrl) !== imageUrl
+      toStoredImage(menu.imageUrl) !== imageUrl &&
+      // Branch menus are copied with the same image key; keep it while any
+      // other menu row still points at it.
+      (await this.menuRepo.countMenusByImage(toStoredImage(menu.imageUrl))) === 0
     ) {
       await deleteFromR2(menu.imageUrl);
     }

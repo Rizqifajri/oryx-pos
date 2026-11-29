@@ -25,9 +25,14 @@ import {
 import { useUserRole } from "@/features/auth/hooks/use-permissions"
 import { ROLES } from "@/constants/permissions"
 import { usePermissions } from "@/features/permission/hooks/use-permissions"
+import { useMe } from "@/features/auth/hooks/use-me"
+import { getActiveTenantId } from "@/lib/api"
+
+import { toast } from "sonner"
 
 import { useCreateRole, useUpdateRole } from "../hooks/use-roles"
-import type { RoleRecord } from "../types"
+import { useCreateRolePreset, useUpdateRolePreset } from "../hooks/use-role-presets"
+import type { RolePreset, RoleRecord } from "../types"
 
 // ─── Labels ───────────────────────────────────────────────────────────────────
 // Permissions are named `resource:action`. Groups are built from whatever the
@@ -111,7 +116,20 @@ const roleFormSchema = z.object({
   scope: z.enum(["TENANT", "GLOBAL"]),
   // Permission IDs, so what is ticked is exactly what gets saved.
   permissions: z.array(z.string()).min(1, "Select at least one permission"),
+  // Default-role (preset) mode only.
+  key: z.string().optional(),
+  description: z.string().max(200).optional(),
+  appliesTo: z.enum(["main", "branch", "all"]).optional(),
 })
+
+// Mirrors GLOBAL_ONLY_PERMISSIONS in the API: never allowed on a tenant role.
+const GLOBAL_ONLY = new Set([
+  "tenant:view", "tenant:create", "tenant:update", "tenant:delete", "tenant:manage",
+  "permission:view", "permission:create", "permission:update", "permission:delete", "permission:manage",
+])
+
+const toPresetKey = (name: string) =>
+  name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40)
 type RoleFormValues = z.infer<typeof roleFormSchema>
 
 interface Props {
@@ -119,15 +137,42 @@ interface Props {
   onOpenChange: (open: boolean) => void
   editTarget?: RoleRecord
   filterTenantId?: string | null
+  /** Edit default roles instead of a tenant role: pass the preset, or null to add one. */
+  preset?: RolePreset | null
 }
 
-export function RoleFormDialog({ open, onOpenChange, editTarget, filterTenantId }: Props) {
-  const isEdit = !!editTarget
+export function RoleFormDialog({ open, onOpenChange, editTarget, filterTenantId, preset }: Props) {
+  const presetMode = preset !== undefined
+  const isEdit = presetMode ? !!preset : !!editTarget
   const { mutate: create, isPending: creating } = useCreateRole(filterTenantId)
   const { mutate: update, isPending: updating } = useUpdateRole()
+  const { mutate: createPreset, isPending: creatingPreset } = useCreateRolePreset()
+  const { mutate: updatePreset, isPending: updatingPreset } = useUpdateRolePreset()
   const { role: userRole } = useUserRole()
-  const { data: permissions = [], isLoading: loadingPermissions } = usePermissions()
-  const isPending = creating || updating
+  const { data: allPermissions = [], isLoading: loadingPermissions } = usePermissions()
+  const { data: me } = useMe()
+  // Only what the caller holds can be granted (API: assertWithinOwnAccess), and
+  // branch:* means nothing on a branch's own roles.
+  const { register, handleSubmit, reset, watch, setValue, formState: { errors } } =
+    useForm<RoleFormValues>({
+      resolver: zodResolver(roleFormSchema),
+      defaultValues: { name: "", scope: "TENANT", permissions: [] },
+    })
+  const appliesTo = watch("appliesTo")
+
+  const permissions = useMemo(
+    () =>
+      allPermissions.filter((p) =>
+        presetMode
+          ? // A default role is a tenant role: no super-admin permissions, and
+            // branch:* only where it means something (main tenants).
+            !GLOBAL_ONLY.has(p.name) && (appliesTo === "main" || !p.name.startsWith("branch:"))
+          : (me?.scope === "GLOBAL" || me?.permissions.includes(p.name)) &&
+            !(getActiveTenantId() && p.name.startsWith("branch:")),
+      ),
+    [allPermissions, me, presetMode, appliesTo],
+  )
+  const isPending = creating || updating || creatingPreset || updatingPreset
   const canSetGlobal = userRole === ROLES.SUPER_ADMIN
 
   const [query, setQuery] = useState("")
@@ -138,10 +183,10 @@ export function RoleFormDialog({ open, onOpenChange, editTarget, filterTenantId 
   // super-admin may have granted global-only ones). They stay on the role
   // instead of being wiped by an edit.
   const hiddenIds = useMemo(() => {
-    if (!editTarget?.permissions) return []
+    if (presetMode || !editTarget?.permissions) return []
     const visible = new Set(permissions.map((p) => p.id))
     return editTarget.permissions.filter((p) => !visible.has(p.id)).map((p) => p.id)
-  }, [editTarget, permissions])
+  }, [editTarget, permissions, presetMode])
 
   const visibleGroups = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -158,22 +203,27 @@ export function RoleFormDialog({ open, onOpenChange, editTarget, filterTenantId 
       .filter((g) => g.items.length > 0)
   }, [groups, query])
 
-  const { register, handleSubmit, reset, watch, setValue, formState: { errors } } =
-    useForm<RoleFormValues>({
-      resolver: zodResolver(roleFormSchema),
-      defaultValues: { name: "", scope: "TENANT", permissions: [] },
-    })
-
   const selected = watch("permissions") ?? []
 
   useEffect(() => {
     setQuery("")
+    if (presetMode) {
+      reset({
+        name: preset?.name ?? "",
+        scope: "TENANT",
+        permissions: preset?.permissions.map((p) => p.id) ?? [],
+        key: preset?.key ?? "",
+        description: preset?.description ?? "",
+        appliesTo: preset?.appliesTo ?? "all",
+      })
+      return
+    }
     reset({
       name: editTarget?.name ?? "",
       scope: editTarget?.scope ?? "TENANT",
       permissions: editTarget?.permissions?.map((p) => p.id) ?? [],
     })
-  }, [editTarget, open, reset])
+  }, [editTarget, preset, presetMode, open, reset])
 
   function setSelected(ids: string[]) {
     setValue("permissions", ids, { shouldValidate: true })
@@ -196,7 +246,28 @@ export function RoleFormDialog({ open, onOpenChange, editTarget, filterTenantId 
   function onSubmit(values: RoleFormValues) {
     const permissionIds = Array.from(new Set([...values.permissions, ...hiddenIds]))
 
-    if (isEdit) {
+    if (presetMode) {
+      // Drop ticks hidden by a later "Applies to" change (e.g. branch:* on a branch role).
+      const visible = new Set(permissions.map((p) => p.id))
+      const payload = {
+        name: values.name,
+        description: values.description || null,
+        appliesTo: values.appliesTo ?? "all",
+        permissionIds: values.permissions.filter((id) => visible.has(id)),
+      }
+      const done = {
+        onSuccess: () => {
+          toast.success("Default role saved and applied to every tenant")
+          onOpenChange(false)
+        },
+        onError: (e: Error) => toast.error(e.message),
+      }
+      if (preset) updatePreset({ key: preset.key, ...payload }, done)
+      else createPreset({ key: values.key || toPresetKey(values.name), ...payload }, done)
+      return
+    }
+
+    if (editTarget) {
       update(
         { id: editTarget.id, name: values.name, permissionIds },
         { onSuccess: () => onOpenChange(false) },
@@ -213,7 +284,9 @@ export function RoleFormDialog({ open, onOpenChange, editTarget, filterTenantId 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent showCloseButton={false} className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit Role" : "Add Role"}</DialogTitle>
+          <DialogTitle>
+            {presetMode ? (isEdit ? "Edit Default Role" : "Add Default Role") : isEdit ? "Edit Role" : "Add Role"}
+          </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <FieldSet disabled={isPending}>
@@ -229,7 +302,38 @@ export function RoleFormDialog({ open, onOpenChange, editTarget, filterTenantId 
                 <FieldError errors={[errors.name]} />
               </Field>
 
-              {canSetGlobal && !isEdit && (
+              {presetMode && (
+                <>
+                  <Field>
+                    <FieldLabel htmlFor="preset-description">Description</FieldLabel>
+                    <Input
+                      id="preset-description"
+                      placeholder="Shown to tenants, e.g. POS, settle tables, take payments"
+                      {...register("description")}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="preset-applies">Applies to</FieldLabel>
+                    <select
+                      id="preset-applies"
+                      className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                      {...register("appliesTo")}
+                    >
+                      <option value="all">Every tenant (main and branches)</option>
+                      <option value="main">Main tenants only</option>
+                      <option value="branch">Branches only</option>
+                    </select>
+                  </Field>
+                  {!isEdit && (
+                    <Field>
+                      <FieldLabel htmlFor="preset-key">Key (permanent)</FieldLabel>
+                      <Input id="preset-key" placeholder="Generated from the name, e.g. head_chef" {...register("key")} />
+                    </Field>
+                  )}
+                </>
+              )}
+
+              {!presetMode && canSetGlobal && !isEdit && (
                 <Field data-invalid={!!errors.scope}>
                   <FieldLabel htmlFor="role-scope">Scope</FieldLabel>
                   <select

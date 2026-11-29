@@ -20,6 +20,10 @@ export const PERMISSIONS = {
   TENANT_DELETE: "tenant:delete",
   TENANT_MANAGE: "tenant:manage",
 
+  // ─── Branch ──────────────────────────────────────────────────────────────
+  BRANCH_LIST: "branch:list",
+  BRANCH_MANAGE: "branch:manage",
+
   // ─── Role ────────────────────────────────────────────────────────────────
   ROLE_LIST: "role:list",
   ROLE_VIEW: "role:view",

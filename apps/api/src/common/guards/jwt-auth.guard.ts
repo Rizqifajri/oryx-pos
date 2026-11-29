@@ -42,6 +42,7 @@ export class JwtAuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<RequestWithUser>();
 
     let userId: string;
+    let tokenTenantId: unknown;
     try {
       const authHeader = request.headers.authorization;
 
@@ -54,6 +55,7 @@ export class JwtAuthGuard implements CanActivate {
 
       const { payload } = await jwtVerify(token, secret);
       userId = payload.sub as string;
+      tokenTenantId = payload.tenantId;
     } catch (error) {
       if (error instanceof AppError) throw error;
       throw new AppError("Invalid or expired token", 401);
@@ -63,10 +65,53 @@ export class JwtAuthGuard implements CanActivate {
     if (!auth) {
       throw new AppError("Invalid or expired token", 401);
     }
+    // The user was moved to another outlet since this token was issued: make
+    // them sign in again so the app reloads that outlet's data.
+    if (tokenTenantId !== undefined && tokenTenantId !== auth.tenantId) {
+      throw new AppError("Your outlet changed. Please sign in again.", 401, {
+        code: "SESSION_OUTDATED",
+      });
+    }
+
+    // A master-tenant user may act inside the branches they can access
+    // (tenantIds). X-Tenant-Id is only a request, honoured for those alone.
+    const branchIds =
+      auth.scope === "TENANT" &&
+      auth.tenantId &&
+      (auth.permissions.includes("branch:manage") ||
+        auth.permissions.includes("branch:list"))
+        ? (
+            await this.authRepo.findAccessibleBranches(
+              userId,
+              auth.tenantId,
+              auth.permissions.includes("branch:manage"),
+            )
+          ).map((b) => b.id)
+        : [];
+    const tenantIds =
+      auth.scope === "TENANT" && auth.tenantId ? [auth.tenantId, ...branchIds] : [];
+
+    let tenantId = auth.tenantId;
+    const requested = request.headers["x-tenant-id"];
+    if (
+      auth.scope === "TENANT" &&
+      typeof requested === "string" &&
+      requested !== "" &&
+      requested !== auth.tenantId
+    ) {
+      if (!branchIds.includes(requested)) {
+        throw new AppError("You do not have access to this branch", 403, {
+          code: "BRANCH_FORBIDDEN",
+        });
+      }
+      tenantId = requested;
+    }
 
     request.user = {
       userId,
-      tenantId: auth.tenantId,
+      tenantId,
+      homeTenantId: auth.tenantId,
+      tenantIds,
       scope: auth.scope,
       roles: [],
       permissions: auth.permissions,

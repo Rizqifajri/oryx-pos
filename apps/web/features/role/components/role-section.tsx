@@ -9,11 +9,13 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ConfirmationModal } from "@/components/confirmation-modals"
 import { PERMISSIONS } from "@/constants/permissions"
 import { useHasAnyPermission } from "@/features/auth/hooks/use-permissions"
+import { useMe } from "@/features/auth/hooks/use-me"
 
 import type { ApiError } from "@/lib/api"
 
 import { useRoles, useDeleteRole } from "../hooks/use-roles"
 import { RoleFormDialog } from "./role-form-dialog"
+import { sortRoles, withinOwnAccess } from "../lib/access"
 import type { RoleRecord } from "../types"
 
 interface RoleSectionProps {
@@ -21,7 +23,9 @@ interface RoleSectionProps {
 }
 
 export function RoleSection({ tenantId }: RoleSectionProps = {}) {
-  const { data: roles = [], isLoading, isError, error } = useRoles(tenantId)
+  const { data: rawRoles = [], isLoading, isError, error } = useRoles(tenantId)
+  const roles = sortRoles(rawRoles)
+  const { data: me } = useMe()
   const apiError = error as ApiError | null
   const { mutate: deleteRole, isPending: deleting } = useDeleteRole()
   const { hasPermission: canManage } = useHasAnyPermission(PERMISSIONS.ROLE_CREATE, PERMISSIONS.ROLE_MANAGE)
@@ -100,7 +104,19 @@ export function RoleSection({ tenantId }: RoleSectionProps = {}) {
 
             {roles.map((role) => (
               <tr key={role.id} className="border-b last:border-0 hover:bg-muted/30">
-                <td className="px-4 py-3 font-medium">{role.name}</td>
+                <td className="px-4 py-3 font-medium">
+                  {role.name}
+                  {role.presetKey && (
+                    <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
+                      Default
+                    </span>
+                  )}
+                  {role.presetKey && role.presetDescription && (
+                    <p className="mt-0.5 text-xs font-normal text-muted-foreground">
+                      {role.presetDescription}
+                    </p>
+                  )}
+                </td>
                 <td className="px-4 py-3">
                   <span className={
                     "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset " +
@@ -119,6 +135,11 @@ export function RoleSection({ tenantId }: RoleSectionProps = {}) {
                 </td>
                 {canManage && (
                   <td className="px-4 py-3">
+                    {role.presetKey || !withinOwnAccess(role, me) ? (
+                      <p className="text-right text-xs text-muted-foreground">
+                        {role.presetKey ? "Managed by system" : "Above your access"}
+                      </p>
+                    ) : (
                     <div className="flex justify-end gap-1">
                       <Button size="icon-sm" variant="ghost" onClick={() => openEdit(role)}>
                         <Pencil />
@@ -134,6 +155,7 @@ export function RoleSection({ tenantId }: RoleSectionProps = {}) {
                         <span className="sr-only">Delete</span>
                       </Button>
                     </div>
+                    )}
                   </td>
                 )}
               </tr>

@@ -27,6 +27,10 @@ const defaultPermissions = [
   // from tenant:manage which governs managing ARBITRARY tenants by id)
   "tenant:manage-own",
 
+  // Branch management (TENANT, master tenants only)
+  "branch:list",
+  "branch:manage",
+
   // Role permissions
   "role:list",
   "role:view",

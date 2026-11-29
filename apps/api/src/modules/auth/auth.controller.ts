@@ -65,9 +65,7 @@ export class AuthController {
 
   @Get("me")
   async getCurrentUser(@CurrentUser() user: UserContext) {
-    const result = await this.authService.getCurrentUserWithPermissions(
-      user.userId,
-    );
+    const result = await this.authService.getCurrentUserWithPermissions(user);
     return {
       success: true,
       data: result,

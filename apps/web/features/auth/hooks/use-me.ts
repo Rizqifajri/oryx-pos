@@ -5,9 +5,14 @@ export interface MeResponse {
   id: string
   email: string
   name: string
+  /** The tenant being worked in (a branch while switched). */
   tenantId: string | null
+  /** The tenant the user belongs to. */
+  homeTenantId: string | null
   scope: "GLOBAL" | "TENANT"
   permissions: string[]
+  /** Branches of the user's tenant they can switch into (empty if none). */
+  branches: { id: string; name: string; slug: string }[]
 }
 
 export function useMe() {

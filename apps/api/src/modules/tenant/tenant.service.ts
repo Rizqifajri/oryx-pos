@@ -1,30 +1,20 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
+import type { Db } from "@dio-sys-be/db";
 import { AppError } from "../../common/errors/app-error";
 import { SessionEventsService } from "../../common/realtime/session-events.service";
 import type { UserContext } from "../../common/types/user-context";
 import { assertGlobalScope } from "../../common/utils/assert-permission";
+import { findFreeSlug, generateSlug } from "../../common/utils/slug";
+import { DRIZZLE } from "../../database/database.module";
+import { RoleRepository } from "../role/role.repository";
 import { TenantRepository } from "./tenant.repository";
 import type { CreateTenantInput, UpdateTenantInput } from "./tenant.schema";
-
-const generateSlug = (name: string): string => {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-};
-
-const generateRandomSuffix = (length: number): string => {
-  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-  let result = "";
-  for (let i = 0; i < length; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
-};
 
 @Injectable()
 export class TenantService {
   constructor(
+    @Inject(DRIZZLE) private readonly db: Db,
+    private readonly roleRepo: RoleRepository,
     private readonly tenantRepo: TenantRepository,
     private readonly events: SessionEventsService,
   ) {}
@@ -36,15 +26,15 @@ export class TenantService {
     if (ctx.scope === "GLOBAL") {
       return await this.tenantRepo.findAllTenants();
     } else {
-      // TENANT scope - return only their own tenant
-      if (!ctx.tenantId) {
+      // TENANT scope - their own tenant, followed by its branches (if any)
+      if (!ctx.homeTenantId) {
         throw new AppError("Tenant ID is required for tenant-scoped users", 400);
       }
-      const tenant = await this.tenantRepo.findTenantById(ctx.tenantId);
+      const tenant = await this.tenantRepo.findTenantById(ctx.homeTenantId);
       if (!tenant) {
         throw new AppError("Tenant not found", 404);
       }
-      return [tenant]; // Return as array to match the expected format
+      return [tenant, ...(await this.tenantRepo.findBranches(tenant.id))];
     }
   }
 
@@ -77,24 +67,23 @@ export class TenantService {
     assertGlobalScope(ctx);
     // Permission check now handled by route middleware
 
-    let slug = input.slug || generateSlug(input.name);
-    let slugExists = await this.tenantRepo.findTenantBySlug(slug);
-    let retries = 0;
+    const base = generateSlug(input.name);
+    const slug = await findFreeSlug(input.slug || base, base, (s) =>
+      this.tenantRepo.findTenantBySlug(s),
+    );
 
-    while (slugExists && retries < 3) {
-      slug = `${generateSlug(input.name)}-${generateRandomSuffix(4)}`;
-      slugExists = await this.tenantRepo.findTenantBySlug(slug);
-      retries++;
-    }
-
-    if (slugExists) {
+    if (!slug) {
       throw new AppError(
         "Unable to create tenant, please try a different name or slug",
         409,
       );
     }
 
-    return await this.tenantRepo.createTenant({ name: input.name, slug });
+    return await this.db.transaction(async (tx) => {
+      const tenant = await this.tenantRepo.createTenant({ name: input.name, slug }, tx);
+      await this.roleRepo.syncPresetRoles([tenant!.id], tx);
+      return tenant;
+    });
   }
 
   async updateTenant(ctx: UserContext, id: string, input: UpdateTenantInput) {

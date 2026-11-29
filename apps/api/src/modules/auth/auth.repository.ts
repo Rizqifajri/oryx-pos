@@ -5,9 +5,10 @@ import {
   rolePermissions,
   roles,
   tenants,
+  userBranchAccess,
   users,
 } from "@dio-sys-be/db/schema";
-import { eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { DRIZZLE } from "../../database/database.module";
 
 @Injectable()
@@ -105,6 +106,32 @@ export class AuthRepository {
       .where(eq(tenants.id, id))
       .limit(1);
     return result[0] ?? null;
+  }
+
+  /**
+   * Branches of `homeTenantId` the user may enter: all of them with
+   * branch:manage (`all`), otherwise only those assigned in user_branch_access.
+   */
+  async findAccessibleBranches(userId: string, homeTenantId: string, all: boolean) {
+    const columns = { id: tenants.id, name: tenants.name, slug: tenants.slug };
+    if (all) {
+      return this.db
+        .select(columns)
+        .from(tenants)
+        .where(eq(tenants.parentTenantId, homeTenantId))
+        .orderBy(asc(tenants.name));
+    }
+    return this.db
+      .select(columns)
+      .from(userBranchAccess)
+      .innerJoin(tenants, eq(tenants.id, userBranchAccess.tenantId))
+      .where(
+        and(
+          eq(userBranchAccess.userId, userId),
+          eq(tenants.parentTenantId, homeTenantId),
+        ),
+      )
+      .orderBy(asc(tenants.name));
   }
 
   async findRoleWithPermissions(roleId: string) {
