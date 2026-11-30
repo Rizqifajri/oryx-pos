@@ -18,6 +18,8 @@
     "@nestjs/common": "^11.1.6",
     "@nestjs/core": "^11.1.6",
     "@nestjs/platform-express": "^11.1.6",
+    "@nestjs/swagger": "^11.4.8",
+    "@scalar/nestjs-api-reference": "^1.2.44",
     "bcrypt": "^5.1.1",
     "dotenv": "^17.2.2",
     "express": "^5.1.0",

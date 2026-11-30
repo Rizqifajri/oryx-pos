@@ -3,6 +3,7 @@ import { NestFactory } from "@nestjs/core";
 import { env } from "@dio-sys-be/env/server";
 import { AppModule } from "./app.module";
 import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
+import { setupApiDocs } from "./docs/openapi";
 
 /**
  * Builds the application without starting a listener, so the long-running
@@ -22,6 +23,8 @@ export async function createApp() {
   app.setGlobalPrefix("api/v1", { exclude: ["/"] });
 
   app.useGlobalFilters(new AllExceptionsFilter());
+
+  setupApiDocs(app);
 
   return app;
 }
