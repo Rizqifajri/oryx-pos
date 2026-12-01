@@ -1,7 +1,7 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { Db } from "@dio-sys-be/db";
 import { env } from "@dio-sys-be/env/server";
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcrypt";
 import { jwtVerify, SignJWT } from "jose";
 import { GLOBAL_ONLY_PERMISSIONS } from "../../common/constants/permissions";
@@ -9,12 +9,17 @@ import { AppError } from "../../common/errors/app-error";
 import type { UserContext } from "../../common/types/user-context";
 import { findFreeSlug, generateSlug } from "../../common/utils/slug";
 import { DRIZZLE } from "../../database/database.module";
+import { EmailService } from "../email/email.service";
 import { RoleRepository } from "../role/role.repository";
 import { AuthRepository } from "./auth.repository";
 import type {
+  ForgotPasswordInput,
   LoginInput,
   RefreshTokenInput,
   RegisterInput,
+  ResendVerificationInput,
+  ResetPasswordInput,
+  VerifyEmailInput,
 } from "./auth.schema";
 
 const parseExpiresIn = (expiresIn: string): Date => {
@@ -42,10 +47,13 @@ const tokenMatches = (token: string, storedHash: string) => {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     @Inject(DRIZZLE) private readonly db: Db,
     private readonly authRepo: AuthRepository,
     private readonly roleRepo: RoleRepository,
+    private readonly emailService: EmailService,
   ) {}
 
   async register(input: RegisterInput) {
@@ -66,7 +74,9 @@ export class AuthService {
       );
     }
 
-    return await this.db.transaction(async (tx) => {
+    const rawVerificationToken = randomBytes(32).toString("base64url");
+
+    const created = await this.db.transaction(async (tx) => {
       const tenant = await this.authRepo.createTenant(
         {
           name: input.tenantName,
@@ -120,11 +130,35 @@ export class AuthService {
         tx,
       );
 
+      await this.authRepo.createAuthToken(
+        {
+          userId: user.id as string,
+          type: "EMAIL_VERIFICATION",
+          tokenHash: hashToken(rawVerificationToken),
+          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        },
+        tx,
+      );
+
       return {
         userId: user.id as string,
         tenantId: tenant.id as string,
       };
     });
+
+    try {
+      await this.emailService.sendVerificationEmail({
+        to: input.email,
+        name: input.name,
+        token: rawVerificationToken,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Verification email failed for ${input.email}: ${(err as Error).message}`,
+      );
+    }
+
+    return created;
   }
 
   async login(input: LoginInput) {
@@ -133,9 +167,23 @@ export class AuthService {
       throw new AppError("Invalid credentials", 401);
     }
 
+    if (!user.password) {
+      throw new AppError(
+        "Please set your password using the invitation or reset-password link sent to your email",
+        403,
+        { code: "PASSWORD_NOT_SET" },
+      );
+    }
+
     const passwordMatch = await bcrypt.compare(input.password, user.password);
     if (!passwordMatch) {
       throw new AppError("Invalid credentials", 401);
+    }
+
+    if (!user.emailVerifiedAt) {
+      throw new AppError("Please verify your email before signing in", 403, {
+        code: "EMAIL_NOT_VERIFIED",
+      });
     }
 
     const roleWithPermissions = await this.authRepo.findRoleWithPermissions(
@@ -291,6 +339,95 @@ export class AuthService {
 
   async logout(userId: string) {
     await this.authRepo.clearUserRefreshToken(userId);
+  }
+
+  async verifyEmail(input: VerifyEmailInput) {
+    const tokenRow = await this.authRepo.findUnusedAuthToken(
+      hashToken(input.token),
+      "EMAIL_VERIFICATION",
+    );
+    if (!tokenRow || new Date(tokenRow.expiresAt) < new Date()) {
+      throw new AppError("Invalid or expired verification token", 400);
+    }
+
+    await this.db.transaction(async (tx) => {
+      await this.authRepo.markEmailVerified(tokenRow.userId, tx);
+      await this.authRepo.consumeAuthToken(tokenRow.id, tx);
+    });
+  }
+
+  async resendVerification(input: ResendVerificationInput) {
+    const user = await this.authRepo.findUserByEmail(input.email);
+    if (!user || user.emailVerifiedAt) {
+      return;
+    }
+
+    const rawToken = randomBytes(32).toString("base64url");
+    await this.db.transaction(async (tx) => {
+      await this.authRepo.invalidateUserTokens(user.id, "EMAIL_VERIFICATION", tx);
+      await this.authRepo.createAuthToken(
+        {
+          userId: user.id,
+          type: "EMAIL_VERIFICATION",
+          tokenHash: hashToken(rawToken),
+          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        },
+        tx,
+      );
+    });
+
+    await this.emailService.sendVerificationEmail({
+      to: user.email,
+      name: user.name,
+      token: rawToken,
+    });
+  }
+
+  async forgotPassword(input: ForgotPasswordInput) {
+    const user = await this.authRepo.findUserByEmail(input.email);
+    if (!user) {
+      return;
+    }
+
+    const rawToken = randomBytes(32).toString("base64url");
+    await this.db.transaction(async (tx) => {
+      await this.authRepo.invalidateUserTokens(user.id, "PASSWORD_RESET", tx);
+      await this.authRepo.createAuthToken(
+        {
+          userId: user.id,
+          type: "PASSWORD_RESET",
+          tokenHash: hashToken(rawToken),
+          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+        },
+        tx,
+      );
+    });
+
+    await this.emailService.sendResetPasswordEmail({
+      to: user.email,
+      name: user.name,
+      token: rawToken,
+    });
+  }
+
+  async resetPassword(input: ResetPasswordInput) {
+    const tokenRow = await this.authRepo.findUnusedAuthToken(
+      hashToken(input.token),
+      "PASSWORD_RESET",
+    );
+    if (!tokenRow || new Date(tokenRow.expiresAt) < new Date()) {
+      throw new AppError("Invalid or expired reset token", 400);
+    }
+
+    const hashedPassword = await bcrypt.hash(input.password, 12);
+    await this.db.transaction(async (tx) => {
+      await this.authRepo.updateUserPasswordAndVerify(
+        tokenRow.userId,
+        hashedPassword,
+        tx,
+      );
+      await this.authRepo.consumeAuthToken(tokenRow.id, tx);
+    });
   }
 
   async getCurrentUserWithPermissions(ctx: UserContext) {

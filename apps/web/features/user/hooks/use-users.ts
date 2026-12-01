@@ -24,12 +24,19 @@ export function useUsers(tenantId?: string | null) {
 export function useCreateUser(filterTenantId?: string | null) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (payload: { name: string; email: string; password: string; roleId: string }) => {
+    mutationFn: (payload: { name: string; email: string; password?: string; roleId: string }) => {
       const user = getStoredUser()
       const tenantId = filterTenantId || user?.tenantId
-      return api.post<User>("/users", { tenantId, ...payload })
+      const body = { ...payload, password: payload.password || undefined }
+      return api.post<User>("/users", { tenantId, ...body })
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: userKeys.all() }),
+  })
+}
+
+export function useResendInvite() {
+  return useMutation({
+    mutationFn: (id: string) => api.post<{ message?: string }>(`/users/${id}/resend-invite`),
   })
 }
 

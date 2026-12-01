@@ -145,3 +145,31 @@ export function useRefreshSession() {
     },
   })
 }
+
+export function useVerifyEmail() {
+  return useMutation<{ message?: string }, ApiError, { token: string }>({
+    mutationFn: (payload) => api.post("/auth/verify-email", payload),
+  })
+}
+
+export function useResendVerification() {
+  return useMutation<{ message?: string }, ApiError, { email: string }>({
+    mutationFn: (payload) => api.post("/auth/resend-verification", payload),
+  })
+}
+
+export function useForgotPassword() {
+  return useMutation<{ message?: string }, ApiError, { email: string }>({
+    mutationFn: (payload) => api.post("/auth/forgot-password", payload),
+  })
+}
+
+export function useResetPassword() {
+  const router = useRouter()
+  return useMutation<{ message?: string }, ApiError, { token: string; password: string }>({
+    mutationFn: (payload) => api.post("/auth/reset-password", payload),
+    onSuccess: () => {
+      router.push("/login?reset=true")
+    },
+  })
+}

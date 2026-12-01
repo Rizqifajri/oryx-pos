@@ -9,7 +9,9 @@ export const createUserSchema = z.object({
     .regex(
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
       "Password must contain uppercase, lowercase, and digit",
-    ),
+    )
+    .or(z.literal(""))
+    .optional(),
   roleId: z.string().min(1, "Select a role"),
 })
 

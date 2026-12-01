@@ -11,7 +11,8 @@ export const createUserSchema = z.object({
     .regex(
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
       "Password must contain uppercase, lowercase, and digit",
-    ),
+    )
+    .optional(),
 });
 // Note: tenantId validation based on role scope will be done in service layer
 

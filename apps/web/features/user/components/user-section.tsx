@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { toast } from "sonner"
-import { ArrowRightLeft, Pencil, Plus, Store, Trash2 } from "lucide-react"
+import { ArrowRightLeft, Mail, Pencil, Plus, Store, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -17,7 +17,7 @@ import { useMe } from "@/features/auth/hooks/use-me"
 import { BranchAccessDialog } from "@/features/branch/components/branch-access-dialog"
 import { MoveUserDialog } from "@/features/branch/components/move-user-dialog"
 
-import { useUsers, useDeleteUser } from "../hooks/use-users"
+import { useUsers, useDeleteUser, useResendInvite } from "../hooks/use-users"
 import { UserFormDialog } from "./user-form-dialog"
 import type { User } from "../types"
 
@@ -33,6 +33,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
   const { data: users = [], isLoading, isError, error } = useUsers(tenantId)
   const { data: roles = [] } = useRoles(tenantId)
   const { mutate: deleteUser, isPending: deleting } = useDeleteUser()
+  const { mutate: resendInvite, isPending: isResending } = useResendInvite()
 
   const [formOpen, setFormOpen] = useState(false)
   const [editTarget, setEditTarget] = useState<User | undefined>()
@@ -127,7 +128,16 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
               const canDelete = canEdit && user.id !== me?.id
               return (
                 <tr key={user.id} className="border-b last:border-0 hover:bg-muted/30">
-                  <td className="px-4 py-3 font-medium">{user.name}</td>
+                  <td className="px-4 py-3 font-medium">
+                    <div className="flex items-center gap-2">
+                      <span>{user.name}</span>
+                      {user.emailVerifiedAt === null && (
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-inset ring-amber-600/20">
+                          Invited
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td className="px-4 py-3 text-muted-foreground">{user.email}</td>
                   <td className="px-4 py-3">
                     {role ? (
@@ -172,6 +182,25 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
                           <Button size="icon-sm" variant="ghost" onClick={() => setMoveTarget(user)}>
                             <ArrowRightLeft />
                             <span className="sr-only">Move to another outlet</span>
+                          </Button>
+                        </PermissionGuard>
+                      )}
+                      {canEdit && user.emailVerifiedAt === null && (
+                        <PermissionGuard permissions={PERMISSIONS.USER_MANAGE}>
+                          <Button
+                            size="icon-sm"
+                            variant="ghost"
+                            title="Resend invitation email"
+                            disabled={isResending}
+                            onClick={() =>
+                              resendInvite(user.id, {
+                                onSuccess: () => toast.success(`Invitation resent to ${user.email}`),
+                                onError: (err) => toast.error(err.message || "Failed to resend invite"),
+                              })
+                            }
+                          >
+                            <Mail />
+                            <span className="sr-only">Resend invite</span>
                           </Button>
                         </PermissionGuard>
                       )}

@@ -24,6 +24,13 @@ const schema = z.object({
     .default("false")
     .transform((val) => val === "true"),
   FRONTEND_URL: z.string().url().optional(),
+  // Resend Email Service
+  RESEND_API_KEY: z.string().min(1).optional(),
+  EMAIL_FROM: z.string().min(1).default("Oryx POS <onboarding@resend.dev>"),
+  EMAIL_TEMPLATE_ID_VERIFICATION: z.string().min(1).optional(),
+  EMAIL_TEMPLATE_ID_RESET_PASSWORD: z.string().min(1).optional(),
+  EMAIL_TEMPLATE_ID_FORGOT_PASSWORD: z.string().min(1).optional(),
+  EMAIL_TEMPLATE_ID_INVITATION: z.string().min(1).optional(),
 });
 
 export const env = schema.parse(process.env);

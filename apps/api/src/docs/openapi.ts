@@ -4,9 +4,13 @@ import { apiReference } from "@scalar/nestjs-api-reference";
 import { z, type ZodType } from "zod";
 
 import {
+  forgotPasswordSchema,
   loginSchema,
   refreshTokenSchema,
   registerSchema,
+  resendVerificationSchema,
+  resetPasswordSchema,
+  verifyEmailSchema,
 } from "../modules/auth/auth.schema";
 import {
   createCategorySchema,
@@ -124,7 +128,7 @@ const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
     body: registerSchema,
     requestExample: {
       name: "Budi Santoso",
-      email: "owner@kopinusantara.id",
+      email: "rizqifajri51@gmail.com",
       phone: "+6281234567890",
       tenantName: "Kopi Nusantara",
       address: "Jl. Sudirman No. 45, Jakarta Selatan",
@@ -149,7 +153,7 @@ const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
     security: "public",
     body: loginSchema,
     requestExample: {
-      email: "owner@kopinusantara.id",
+      email: "rizqifajri51@gmail.com",
       password: "Password1!",
     },
     responseExample: {
@@ -160,7 +164,7 @@ const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
         user: {
           id: SAMPLE_UUID,
           name: "Budi Santoso",
-          email: "owner@kopinusantara.id",
+          email: "rizqifajri51@gmail.com",
           tenantId: SAMPLE_UUID_2,
           scope: "TENANT",
           role: "Admin",
@@ -192,6 +196,51 @@ const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
       "Revokes the signed-in user's stored refresh token. Requires any signed-in staff bearer token.",
     responseExample: { success: true, message: "Logged out successfully" },
   },
+  "POST /api/v1/auth/verify-email": {
+    summary: "Verify registered email address",
+    description:
+      "Consumes the verification token sent to the user's email after registration so they can sign in for the first time. Public endpoint.",
+    security: "public",
+    body: verifyEmailSchema,
+    requestExample: { token: "raw-verification-token" },
+    responseExample: { success: true, message: "Email verified successfully" },
+  },
+  "POST /api/v1/auth/resend-verification": {
+    summary: "Resend verification email",
+    description:
+      "Issues a fresh 24-hour email verification link if the account exists and is not yet verified. Public endpoint.",
+    security: "public",
+    body: resendVerificationSchema,
+    requestExample: { email: "rizqifajri51@gmail.com" },
+    responseExample: {
+      success: true,
+      message: "If that email exists and is unverified, a verification link has been sent",
+    },
+  },
+  "POST /api/v1/auth/forgot-password": {
+    summary: "Request password reset email",
+    description:
+      "Sends a 1-hour password reset link via Resend if the email is registered. Public endpoint.",
+    security: "public",
+    body: forgotPasswordSchema,
+    requestExample: { email: "rizqifajri51@gmail.com" },
+    responseExample: {
+      success: true,
+      message: "If that email is registered, a password reset link has been sent",
+    },
+  },
+  "POST /api/v1/auth/reset-password": {
+    summary: "Reset or set initial password",
+    description:
+      "Sets a new password using a valid token from either forgot-password or new-user invitation emails, and marks the user's email as verified. Public endpoint.",
+    security: "public",
+    body: resetPasswordSchema,
+    requestExample: { token: "raw-reset-or-invite-token", password: "NewPassword123" },
+    responseExample: {
+      success: true,
+      message: "Password has been set. You can now sign in.",
+    },
+  },
   "GET /api/v1/auth/me": {
     summary: "Get current user profile & permissions",
     description:
@@ -201,7 +250,7 @@ const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
       data: {
         id: SAMPLE_UUID,
         name: "Budi Santoso",
-        email: "owner@kopinusantara.id",
+        email: "rizqifajri51@gmail.com",
         tenantId: SAMPLE_UUID_2,
         scope: "TENANT",
         role: { id: SAMPLE_UUID, name: "Admin" },
@@ -1215,21 +1264,32 @@ const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
     },
   },
   "POST /api/v1/users": {
-    summary: "Create staff user",
+    summary: "Create & invite staff user",
     description:
-      "Creates a new staff or global user with a role within the caller's own permissions. Requires `user:manage` or `user:create`.",
+      "Creates a new staff or global user and sends an invitation email via Resend with a link to set their password via `/reset-password`. Password is optional. Requires `user:manage` or `user:create`.",
     body: createUserSchema,
     requestExample: {
       name: "Dewi Lestari",
       email: "dewi@kopinusantara.id",
-      password: "Password123",
       roleId: SAMPLE_UUID,
     },
     responseStatus: 201,
     responseExample: {
       success: true,
-      data: { id: SAMPLE_UUID, name: "Dewi Lestari", email: "dewi@kopinusantara.id", roleId: SAMPLE_UUID },
+      data: {
+        id: SAMPLE_UUID,
+        name: "Dewi Lestari",
+        email: "dewi@kopinusantara.id",
+        roleId: SAMPLE_UUID,
+        emailVerifiedAt: null,
+      },
     },
+  },
+  "POST /api/v1/users/{id}/resend-invite": {
+    summary: "Resend staff invitation email",
+    description:
+      "Resends the invitation email (with a fresh 72-hour `/reset-password` link) to a staff user who has not yet activated their account. Requires `user:manage`, `user:create`, or `user:update`.",
+    responseExample: { success: true, message: "Invitation email sent" },
   },
   "PATCH /api/v1/users/{id}": {
     summary: "Update user",
