@@ -97,7 +97,10 @@ export function UserFormDialog({ open, onOpenChange, editTarget, filterTenantId 
       )
     } else {
       create(values as CreateUserValues, {
-        onSuccess: () => onOpenChange(false),
+        onSuccess: () => {
+          toast.success("User created and invitation email sent")
+          onOpenChange(false)
+        },
         onError: (err) => toast.error(err.message || "Failed to create user"),
       })
     }
@@ -160,21 +163,21 @@ export function UserFormDialog({ open, onOpenChange, editTarget, filterTenantId 
               <Field data-invalid={!!errors.password}>
                 <FieldLabel htmlFor="user-password">
                   Password
-                  {isEdit && (
-                    <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                      (leave blank to keep current)
-                    </span>
-                  )}
+                  <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                    {isEdit ? "(leave blank to keep current)" : "(optional — invited via email)"}
+                  </span>
                 </FieldLabel>
                 <Input
                   id="user-password"
                   type="password"
-                  placeholder={isEdit ? "••••••••" : "Min 8 characters"}
+                  placeholder={isEdit ? "••••••••" : "Leave blank to let user set via email"}
                   aria-invalid={!!errors.password}
                   {...register("password")}
                 />
                 <FieldDescription className="text-xs">
-                  Must be at least 8 characters and include uppercase, lowercase, and a number.
+                  {isEdit
+                    ? "Must be at least 8 characters and include uppercase, lowercase, and a number."
+                    : "An invitation email will be sent so the user can set their password and activate their account."}
                 </FieldDescription>
                 <FieldError errors={[errors.password]} />
               </Field>

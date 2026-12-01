@@ -1,7 +1,14 @@
 import { jwtVerify } from "jose";
 import { NextRequest, NextResponse } from "next/server";
 
-const PUBLIC_ROUTES = ["/login", "/register", "/forgot-password"];
+const PUBLIC_ROUTES = [
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+  "/verify-email",
+];
+const ALWAYS_PUBLIC_ROUTES = ["/verify-email", "/reset-password"];
 const DEFAULT_AUTHENTICATED_REDIRECT = "/dashboard";
 const LOGIN_PAGE = "/login";
 
@@ -43,8 +50,11 @@ async function verifyToken(token: string): Promise<boolean> {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Guest table-ordering pages are always public, regardless of auth state.
-  if (isCustomerRoute(pathname)) {
+  // Guest table-ordering and token-based verification/reset pages are always accessible.
+  if (
+    isCustomerRoute(pathname) ||
+    ALWAYS_PUBLIC_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`))
+  ) {
     return NextResponse.next();
   }
 

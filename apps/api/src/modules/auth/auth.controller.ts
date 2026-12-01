@@ -5,12 +5,20 @@ import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import type { UserContext } from "../../common/types/user-context";
 import { AuthService } from "./auth.service";
 import {
+  type ForgotPasswordInput,
+  forgotPasswordSchema,
   type LoginInput,
   loginSchema,
   type RefreshTokenInput,
   refreshTokenSchema,
   type RegisterInput,
   registerSchema,
+  type ResendVerificationInput,
+  resendVerificationSchema,
+  type ResetPasswordInput,
+  resetPasswordSchema,
+  type VerifyEmailInput,
+  verifyEmailSchema,
 } from "./auth.schema";
 
 @Controller("auth")
@@ -61,6 +69,57 @@ export class AuthController {
   async logout(@CurrentUser() user: UserContext) {
     await this.authService.logout(user.userId);
     return { success: true, message: "Logged out successfully" };
+  }
+
+  @Public()
+  @Post("verify-email")
+  @HttpCode(200)
+  async verifyEmail(
+    @Body(new ZodValidationPipe(verifyEmailSchema)) body: VerifyEmailInput,
+  ) {
+    await this.authService.verifyEmail(body);
+    return { success: true, message: "Email verified successfully" };
+  }
+
+  @Public()
+  @Post("resend-verification")
+  @HttpCode(200)
+  async resendVerification(
+    @Body(new ZodValidationPipe(resendVerificationSchema))
+    body: ResendVerificationInput,
+  ) {
+    await this.authService.resendVerification(body);
+    return {
+      success: true,
+      message: "If that email exists and is unverified, a verification link has been sent",
+    };
+  }
+
+  @Public()
+  @Post("forgot-password")
+  @HttpCode(200)
+  async forgotPassword(
+    @Body(new ZodValidationPipe(forgotPasswordSchema))
+    body: ForgotPasswordInput,
+  ) {
+    await this.authService.forgotPassword(body);
+    return {
+      success: true,
+      message: "If that email is registered, a password reset link has been sent",
+    };
+  }
+
+  @Public()
+  @Post("reset-password")
+  @HttpCode(200)
+  async resetPassword(
+    @Body(new ZodValidationPipe(resetPasswordSchema)) body: ResetPasswordInput,
+  ) {
+    await this.authService.resetPassword(body);
+    return {
+      success: true,
+      message: "Password has been set. You can now sign in.",
+    };
   }
 
   @Get("me")
