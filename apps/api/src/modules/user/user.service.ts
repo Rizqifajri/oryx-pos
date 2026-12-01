@@ -1,4 +1,5 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
+import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcrypt";
 import { AppError } from "../../common/errors/app-error";
 import type { UserContext } from "../../common/types/user-context";
@@ -6,17 +7,26 @@ import {
   assertTenantMatch,
   assertWithinOwnAccess,
 } from "../../common/utils/assert-permission";
+import { AuthRepository } from "../auth/auth.repository";
+import { EmailService } from "../email/email.service";
 import { RoleRepository } from "../role/role.repository";
 import { TenantRepository } from "../tenant/tenant.repository";
 import { UserRepository } from "./user.repository";
 import type { CreateUserInput, UpdateUserInput } from "./user.schema";
 
+const hashToken = (token: string) =>
+  createHash("sha256").update(token).digest("hex");
+
 @Injectable()
 export class UserService {
+  private readonly logger = new Logger(UserService.name);
+
   constructor(
     private readonly userRepo: UserRepository,
     private readonly roleRepo: RoleRepository,
     private readonly tenantRepo: TenantRepository,
+    private readonly authRepo: AuthRepository,
+    private readonly emailService: EmailService,
   ) {}
 
   /** Refuses to act on a role (or a holder of it) that grants more than the caller has. */
@@ -141,15 +151,73 @@ export class UserService {
       throw new AppError("Email already in use", 409);
     }
 
-    const hashedPassword = await bcrypt.hash(input.password, 12);
+    const hashedPassword = input.password
+      ? await bcrypt.hash(input.password, 12)
+      : null;
 
-    return await this.userRepo.createUser({
-      tenantId: input.tenantId as string,
+    const created = await this.userRepo.createUser({
+      tenantId: input.tenantId ?? null,
       roleId: input.roleId,
       name: input.name,
       email: input.email,
       password: hashedPassword,
     });
+
+    if (created) {
+      await this.sendInviteForUser(ctx, created, role);
+    }
+
+    return created;
+  }
+
+  private async sendInviteForUser(
+    ctx: UserContext,
+    user: { id: string; name: string; email: string; tenantId: string | null },
+    role: { name: string },
+  ) {
+    const rawToken = randomBytes(32).toString("base64url");
+    await this.authRepo.invalidateUserTokens(user.id, "PASSWORD_RESET");
+    await this.authRepo.createAuthToken({
+      userId: user.id,
+      type: "PASSWORD_RESET",
+      tokenHash: hashToken(rawToken),
+      expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
+    });
+
+    const [inviter, tenant] = await Promise.all([
+      this.authRepo.findUserById(ctx.userId),
+      user.tenantId ? this.tenantRepo.findTenantById(user.tenantId) : null,
+    ]);
+
+    try {
+      await this.emailService.sendInvitationEmail({
+        to: user.email,
+        name: user.name,
+        inviterName: inviter?.name ?? "Admin",
+        tenantName: tenant?.name ?? "Oryx POS",
+        roleName: role.name,
+        token: rawToken,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Invitation email failed for ${user.email}: ${(err as Error).message}`,
+      );
+    }
+  }
+
+  async resendInvite(ctx: UserContext, id: string) {
+    const user = await this.getUser(ctx, id);
+    if (user.emailVerifiedAt) {
+      throw new AppError("User has already activated their account", 400);
+    }
+
+    const role = await this.assertRoleWithinOwnAccess(
+      ctx,
+      user.roleId,
+      "You can't invite a user who has more access than you",
+    );
+
+    await this.sendInviteForUser(ctx, user, role);
   }
 
   async updateUser(ctx: UserContext, id: string, input: UpdateUserInput) {

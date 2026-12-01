@@ -83,6 +83,16 @@ export class UserController {
     };
   }
 
+  @Post(":id/resend-invite")
+  @RequirePermissions("user:manage", "user:create", "user:update")
+  async resendInvite(@CurrentUser() user: UserContext, @Param("id") id: string) {
+    await this.userService.resendInvite(user, id);
+    return {
+      success: true,
+      message: "Invitation email sent",
+    };
+  }
+
   @Delete(":id")
   @RequirePermissions("user:manage", "user:delete")
   async deleteUser(@CurrentUser() user: UserContext, @Param("id") id: string) {

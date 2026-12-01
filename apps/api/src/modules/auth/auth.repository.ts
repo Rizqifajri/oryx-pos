@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { Db, DbOrTx } from "@dio-sys-be/db";
 import {
+  authTokens,
   permissions,
   rolePermissions,
   roles,
@@ -8,7 +9,7 @@ import {
   userBranchAccess,
   users,
 } from "@dio-sys-be/db/schema";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { DRIZZLE } from "../../database/database.module";
 
 @Injectable()
@@ -200,6 +201,85 @@ export class AuthRepository {
     await this.db
       .update(users)
       .set({ refreshToken: null, refreshTokenExpiresAt: null })
+      .where(eq(users.id, userId));
+  }
+
+  async createAuthToken(
+    data: {
+      userId: string;
+      type: "EMAIL_VERIFICATION" | "PASSWORD_RESET";
+      tokenHash: string;
+      expiresAt: Date;
+    },
+    tx: DbOrTx = this.db,
+  ) {
+    const [row] = await tx.insert(authTokens).values(data).returning();
+    if (!row) throw new Error("Failed to create auth token");
+    return row;
+  }
+
+  async invalidateUserTokens(
+    userId: string,
+    type: "EMAIL_VERIFICATION" | "PASSWORD_RESET",
+    tx: DbOrTx = this.db,
+  ) {
+    await tx
+      .update(authTokens)
+      .set({ usedAt: new Date() })
+      .where(
+        and(
+          eq(authTokens.userId, userId),
+          eq(authTokens.type, type),
+          isNull(authTokens.usedAt),
+        ),
+      );
+  }
+
+  async findUnusedAuthToken(
+    tokenHash: string,
+    type: "EMAIL_VERIFICATION" | "PASSWORD_RESET",
+  ) {
+    const [row] = await this.db
+      .select()
+      .from(authTokens)
+      .where(
+        and(
+          eq(authTokens.tokenHash, tokenHash),
+          eq(authTokens.type, type),
+          isNull(authTokens.usedAt),
+        ),
+      )
+      .limit(1);
+    return row ?? null;
+  }
+
+  async consumeAuthToken(id: string, tx: DbOrTx = this.db) {
+    await tx
+      .update(authTokens)
+      .set({ usedAt: new Date() })
+      .where(eq(authTokens.id, id));
+  }
+
+  async markEmailVerified(userId: string, tx: DbOrTx = this.db) {
+    await tx
+      .update(users)
+      .set({ emailVerifiedAt: new Date() })
+      .where(eq(users.id, userId));
+  }
+
+  async updateUserPasswordAndVerify(
+    userId: string,
+    passwordHash: string,
+    tx: DbOrTx = this.db,
+  ) {
+    await tx
+      .update(users)
+      .set({
+        password: passwordHash,
+        emailVerifiedAt: new Date(),
+        refreshToken: null,
+        refreshTokenExpiresAt: null,
+      })
       .where(eq(users.id, userId));
   }
 }

@@ -22,12 +22,14 @@ import { TransactionModule } from "./modules/transaction/transaction.module";
 import { UploadModule } from "./modules/upload/upload.module";
 import { UserModule } from "./modules/user/user.module";
 import { FeedbackModule } from "./modules/feedback/feedback.module";
+import { EmailModule } from "./modules/email/email.module";
 
 @Module({
   imports: [
     DatabaseModule,
     RepositoriesModule,
     RealtimeModule,
+    EmailModule,
     // Same order the Express app mounted its routers in.
     AuthModule,
     TenantModule,

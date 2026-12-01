@@ -14,6 +14,7 @@ const safeUserFields = {
   roleId: users.roleId,
   name: users.name,
   email: users.email,
+  emailVerifiedAt: users.emailVerifiedAt,
   createdAt: users.createdAt,
 };
 
@@ -60,11 +61,11 @@ export class UserRepository {
   }
 
   async createUser(data: {
-    tenantId: string;
+    tenantId: string | null;
     roleId: string;
     name: string;
     email: string;
-    password: string;
+    password: string | null;
   }) {
     const result = await this.db
       .insert(users)

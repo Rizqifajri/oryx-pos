@@ -2,9 +2,11 @@
 
 import { useForm } from "react-hook-form"
 import { Suspense } from "react"
+import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useSearchParams } from "next/navigation"
 import { CircleAlert, CircleCheck } from "lucide-react"
+import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,18 +19,22 @@ import {
 } from "@/components/ui/field"
 
 import { loginSchema, type LoginInput } from "../schemas/login"
-import { useLogin } from "../hooks/use-auth"
+import { useLogin, useResendVerification } from "../hooks/use-auth"
 import { PasswordInput } from "../components/password-input"
 
 function LoginFormInner() {
   const searchParams = useSearchParams()
   const justRegistered = searchParams.get("registered") === "true"
+  const justReset = searchParams.get("reset") === "true"
+  const justVerified = searchParams.get("verified") === "true"
 
   const { mutate: login, isPending, error } = useLogin()
+  const { mutate: resendVerification, isPending: resending } = useResendVerification()
 
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -36,21 +42,62 @@ function LoginFormInner() {
 
   const onSubmit = (data: LoginInput) => login(data)
 
+  const handleResend = () => {
+    const email = getValues("email")
+    if (!email) {
+      toast.error("Enter your email address first")
+      return
+    }
+    resendVerification(
+      { email },
+      {
+        onSuccess: () => toast.success("Verification email sent. Check your inbox."),
+        onError: (err) => toast.error(err.message || "Failed to resend verification email"),
+      },
+    )
+  }
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
       <FieldSet disabled={isPending} className="gap-6">
         {justRegistered && !error && (
           <p role="status" className="flex items-start gap-2 border border-green-600/30 bg-green-600/10 px-3 py-2 text-sm text-green-700 dark:text-green-400">
             <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-            Account created. Sign in to continue.
+            Account created! Check your email to verify your account before signing in.
+          </p>
+        )}
+
+        {justVerified && !error && (
+          <p role="status" className="flex items-start gap-2 border border-green-600/30 bg-green-600/10 px-3 py-2 text-sm text-green-700 dark:text-green-400">
+            <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
+            Email verified. Sign in to continue.
+          </p>
+        )}
+
+        {justReset && !error && (
+          <p role="status" className="flex items-start gap-2 border border-green-600/30 bg-green-600/10 px-3 py-2 text-sm text-green-700 dark:text-green-400">
+            <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
+            Password updated. Sign in with your new password.
           </p>
         )}
 
         {error && (
-          <p role="alert" className="flex items-start gap-2 border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {error.statusCode === 401 ? "Wrong email or password." : error.message}
-          </p>
+          <div role="alert" className="space-y-2 border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <p className="flex items-start gap-2">
+              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>{error.statusCode === 401 ? "Wrong email or password." : error.message}</span>
+            </p>
+            {error.code === "EMAIL_NOT_VERIFIED" && (
+              <button
+                type="button"
+                onClick={handleResend}
+                disabled={resending}
+                className="text-xs font-medium underline underline-offset-4 hover:opacity-80"
+              >
+                {resending ? "Sending…" : "Resend verification email"}
+              </button>
+            )}
+          </div>
         )}
 
         <FieldGroup>
@@ -68,7 +115,15 @@ function LoginFormInner() {
           </Field>
 
           <Field data-invalid={!!errors.password}>
-            <FieldLabel htmlFor="password">Password</FieldLabel>
+            <div className="flex items-center justify-between">
+              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <Link
+                href="/forgot-password"
+                className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <PasswordInput
               id="password"
               autoComplete="current-password"
