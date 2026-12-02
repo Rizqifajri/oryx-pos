@@ -22,6 +22,10 @@ const OWNER_ONLY = new Set([
   "tenant:manage-own",
 ]);
 
+/** Full business control across main outlet, branches, roles, and settings. */
+const masterSet = (all: string[]) =>
+  all.filter((p) => !GLOBAL_ONLY_PERMISSIONS.has(p));
+
 /** Runs an outlet and assigns roles, but cannot redefine roles, the tenant, or branches. */
 const managerSet = (all: string[]) =>
   all.filter(
@@ -30,7 +34,40 @@ const managerSet = (all: string[]) =>
 
 const only = (names: string[]) => (all: string[]) => all.filter((p) => names.includes(p));
 
+const STAFF_PERMISSIONS = [
+  "order:list", "order:view", "order:create", "order:update",
+  "table:list", "table:view", "table:update",
+  "transaction:list", "transaction:view", "transaction:create",
+  "customer:list", "customer:view", "customer:create",
+  "menu:list", "menu:view",
+  "category:list", "category:view",
+  "attendance:clock",
+];
+
 export const ROLE_PRESETS: RolePreset[] = [
+  // Universal system roles (non-industry specific)
+  {
+    key: "master",
+    name: "Master",
+    description: "Full business control across main outlet, branches, roles, and settings",
+    appliesTo: "main",
+    permissions: masterSet,
+  },
+  {
+    key: "admin",
+    name: "Admin",
+    description: "Manages daily operations, products, inventory, staff, and attendance",
+    appliesTo: "all",
+    permissions: managerSet,
+  },
+  {
+    key: "staff",
+    name: "Staff",
+    description: "Front-line operations: POS, orders, customers, products, and attendance clock-in",
+    appliesTo: "all",
+    permissions: only(STAFF_PERMISSIONS),
+  },
+  // Specialized / legacy presets
   { key: "manager", name: "Manager", description: "Runs the outlet; assigns roles but can't change them", appliesTo: "main", permissions: managerSet },
   {
     key: "area_manager",
@@ -44,16 +81,9 @@ export const ROLE_PRESETS: RolePreset[] = [
   {
     key: "cashier",
     name: "Cashier",
-    description: "POS, settle tables, take payments",
+    description: "POS, settle payments, handle customers, and clock attendance",
     appliesTo: "all",
-    permissions: only([
-      "order:list", "order:view", "order:create", "order:update",
-      "table:list", "table:view", "table:update",
-      "transaction:list", "transaction:view", "transaction:create",
-      "customer:list", "customer:view", "customer:create",
-      "menu:list", "menu:view",
-      "category:list", "category:view",
-    ]),
+    permissions: only(STAFF_PERMISSIONS),
   },
   {
     key: "waiter",
@@ -66,6 +96,7 @@ export const ROLE_PRESETS: RolePreset[] = [
       "customer:list", "customer:view", "customer:create",
       "menu:list", "menu:view",
       "category:list", "category:view",
+      "attendance:clock",
     ]),
   },
   {
@@ -78,6 +109,7 @@ export const ROLE_PRESETS: RolePreset[] = [
       "order:list", "order:view", "order:update",
       "menu:list", "menu:view", "menu:update",
       "category:list",
+      "attendance:clock",
     ]),
   },
 ];

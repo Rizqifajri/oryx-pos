@@ -102,6 +102,13 @@ const defaultPermissions = [
   "transaction:update",
   "transaction:delete",
   "transaction:manage",
+
+  // Attendance & Shift permissions (TENANT)
+  "attendance:clock",
+  "attendance:list",
+  "attendance:manage",
+  "shift:list",
+  "shift:manage",
 ];
 
 export const seedPermissions = async () => {

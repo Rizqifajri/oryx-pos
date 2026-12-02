@@ -55,4 +55,22 @@ export class UploadController {
     );
     return { success: true, data };
   }
+
+  @Post("attendance-selfie")
+  @RequirePermissions("attendance:clock")
+  async createAttendanceSelfieUpload(
+    @CurrentUser() user: UserContext,
+    @Body() body: unknown,
+  ) {
+    const parsed = presignSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AppError("contentType and size are required", 400);
+    }
+
+    const data = await this.uploadService.createAttendanceSelfieUpload(
+      user,
+      parsed.data,
+    );
+    return { success: true, data };
+  }
 }

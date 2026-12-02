@@ -59,7 +59,7 @@ export function TenantDashboardPage({
   const actions = QUICK_ACTIONS.filter((a) => a.perms.some(can))
 
   return (
-    <div className="space-y-6 px-4 pb-8 pt-2 sm:px-6">
+    <div className="space-y-6 px-4 pb-8 pt-9 sm:px-6">
       <PageHeader
         title="My Activity"
         description={`${stats.tenantName} — live overview of your restaurant floor, orders, and team.`}
@@ -94,9 +94,9 @@ export function TenantDashboardPage({
       )}
 
       {/* ─── Two-column Reference Workspace ─────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_350px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_290px]">
         {/* Main Left Column */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {/* 1. Hero Outlet Summary Card */}
           <section className="rounded-3xl border border-[#E2EBEE] bg-white p-6 shadow-2xs">
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -109,7 +109,7 @@ export function TenantDashboardPage({
                     {stats.tenantName}
                   </h2>
                   <p className="mt-0.5 text-sm text-[#64748B]">
-                    Active Outlet · {stats.availableMenuCount} available dishes across {stats.categoryCount} categories
+                    Active Outlet · {stats.availableMenuCount} available products across {stats.categoryCount} categories
                   </p>
                 </div>
               </div>
@@ -143,7 +143,7 @@ export function TenantDashboardPage({
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-medium text-[#64748B]">Menu Items</p>
+                <p className="text-xs font-medium text-[#64748B]">Products</p>
                 {isLoading ? (
                   <Skeleton className="h-7 w-16" />
                 ) : (
@@ -198,9 +198,9 @@ export function TenantDashboardPage({
                   <Skeleton className="h-[220px] w-full rounded-2xl" />
                 ) : (
                   <OrdersDonutChart
-                    title="Menu items by category"
+                    title="Products by category"
                     segments={stats.menusByCategorySegments}
-                    centerLabel="Items"
+                    centerLabel="Products"
                   />
                 )}
               </div>
@@ -246,27 +246,27 @@ function SummaryPastelSection({
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {/* Pastel Lime Card */}
         <Link
           href={canOrders ? "/order" : "/dashboard"}
-          className="group flex min-h-[144px] flex-col justify-between rounded-2xl bg-[#DCF29B] p-5 text-[#2B4208] transition hover:-translate-y-0.5"
+          className="group flex min-h-[144px] min-w-0 flex-col justify-between overflow-hidden rounded-2xl bg-[#DCF29B] p-4 text-[#2B4208] transition hover:-translate-y-0.5"
         >
           <div className="flex items-start justify-between gap-2">
-            <span className="text-sm font-bold leading-snug">
+            <span className="min-w-0 text-sm font-bold leading-snug">
               Orders
               <br />
               Today
             </span>
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/75 text-[#0F171A] transition group-hover:bg-white">
-              <ArrowUpRight className="size-4" />
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/75 text-[#0F171A] transition group-hover:bg-white">
+              <ArrowUpRight className="size-3.5" />
             </span>
           </div>
           <div className="mt-4 flex items-end justify-between gap-2">
-            <span className="text-[11px] font-medium opacity-75">
+            <span className="truncate text-[11px] font-medium opacity-75">
               {stats.activeOrders} in kitchen
             </span>
-            <span className="grid min-w-9 h-9 place-items-center rounded-full border border-[#2B4208]/20 bg-white/60 px-2.5 text-sm font-extrabold tabular-nums">
+            <span className="grid h-8 min-w-8 shrink-0 place-items-center rounded-full border border-[#2B4208]/20 bg-white/60 px-2 text-xs font-extrabold tabular-nums">
               {isLoading ? "…" : stats.ordersToday}
             </span>
           </div>
@@ -275,23 +275,23 @@ function SummaryPastelSection({
         {/* Pastel Mint Card */}
         <Link
           href={canTables ? "/tables" : "/dashboard"}
-          className="group flex min-h-[144px] flex-col justify-between rounded-2xl bg-[#9CD8CB] p-5 text-[#0F3D36] transition hover:-translate-y-0.5"
+          className="group flex min-h-[144px] min-w-0 flex-col justify-between overflow-hidden rounded-2xl bg-[#9CD8CB] p-4 text-[#0F3D36] transition hover:-translate-y-0.5"
         >
           <div className="flex items-start justify-between gap-2">
-            <span className="text-sm font-bold leading-snug">
+            <span className="min-w-0 text-sm font-bold leading-snug">
               Occupied
               <br />
               Tables
             </span>
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/75 text-[#0F171A] transition group-hover:bg-white">
-              <ArrowUpRight className="size-4" />
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/75 text-[#0F171A] transition group-hover:bg-white">
+              <ArrowUpRight className="size-3.5" />
             </span>
           </div>
           <div className="mt-4 flex items-end justify-between gap-2">
             <span className="truncate text-[11px] font-medium opacity-80">
               {canTables ? formatIdr(openBillValue) : "Floor status"}
             </span>
-            <span className="grid min-w-9 h-9 place-items-center rounded-full border border-[#0F3D36]/20 bg-white/60 px-2.5 text-sm font-extrabold tabular-nums">
+            <span className="grid h-8 min-w-8 shrink-0 place-items-center rounded-full border border-[#0F3D36]/20 bg-white/60 px-2 text-xs font-extrabold tabular-nums">
               {sessionsLoading ? "…" : `${sessions.length}/${tables.length}`}
             </span>
           </div>
@@ -300,23 +300,23 @@ function SummaryPastelSection({
         {/* Pastel Coral Card */}
         <Link
           href={canTables ? "/tables" : "/order"}
-          className="group flex min-h-[144px] flex-col justify-between rounded-2xl bg-[#F3AEAE] p-5 text-[#5C1919] transition hover:-translate-y-0.5"
+          className="group flex min-h-[144px] min-w-0 flex-col justify-between overflow-hidden rounded-2xl bg-[#F3AEAE] p-4 text-[#5C1919] transition hover:-translate-y-0.5"
         >
           <div className="flex items-start justify-between gap-2">
-            <span className="text-sm font-bold leading-snug">
+            <span className="min-w-0 text-sm font-bold leading-snug">
               Awaiting
               <br />
               Payment
             </span>
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/75 text-[#0F171A] transition group-hover:bg-white">
-              <ArrowUpRight className="size-4" />
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/75 text-[#0F171A] transition group-hover:bg-white">
+              <ArrowUpRight className="size-3.5" />
             </span>
           </div>
           <div className="mt-4 flex items-end justify-between gap-2">
-            <span className="text-[11px] font-medium opacity-80">
+            <span className="truncate text-[11px] font-medium opacity-80">
               {payingCount > 0 ? "Tables ready to pay" : "All settled"}
             </span>
-            <span className="grid min-w-9 h-9 place-items-center rounded-full border border-[#5C1919]/20 bg-white/60 px-2.5 text-sm font-extrabold tabular-nums">
+            <span className="grid h-8 min-w-8 shrink-0 place-items-center rounded-full border border-[#5C1919]/20 bg-white/60 px-2 text-xs font-extrabold tabular-nums">
               {sessionsLoading ? "…" : payingCount}
             </span>
           </div>

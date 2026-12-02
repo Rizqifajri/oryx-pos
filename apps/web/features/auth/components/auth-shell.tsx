@@ -31,7 +31,7 @@ export function AuthShell({
         <div className="space-y-6">
           <div className="h-1 w-12 bg-primary" aria-hidden />
           <h2 className="text-3xl font-semibold tracking-tight text-balance">
-            Run your restaurant from one simple point of sale.
+            Run your business from one simple point of sale.
           </h2>
           <ul className="space-y-3 text-sm text-muted-foreground">
             {HIGHLIGHTS.map((h) => (
