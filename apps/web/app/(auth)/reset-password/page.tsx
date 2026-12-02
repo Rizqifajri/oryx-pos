@@ -120,11 +120,11 @@ function ResetPasswordShell() {
   const isInvited = searchParams.get("invited") === "true"
   return (
     <AuthShell
-      title={isInvited ? "Accept invitation" : "Reset password"}
+      title={isInvited ? "Accept invitation" : "Create new password"}
       description={
         isInvited
           ? "Set a password to activate your Oryx POS account."
-          : "Choose a new password for your account."
+          : "Create a new password for your account, then sign in again."
       }
       className="max-w-sm"
       footer={

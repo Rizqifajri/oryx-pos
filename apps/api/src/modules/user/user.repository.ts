@@ -14,6 +14,7 @@ const safeUserFields = {
   roleId: users.roleId,
   name: users.name,
   email: users.email,
+  avatarUrl: users.avatarUrl,
   emailVerifiedAt: users.emailVerifiedAt,
   createdAt: users.createdAt,
 };
