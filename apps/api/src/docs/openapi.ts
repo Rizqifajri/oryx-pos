@@ -4,12 +4,14 @@ import { apiReference } from "@scalar/nestjs-api-reference";
 import { z, type ZodType } from "zod";
 
 import {
+  changePasswordSchema,
   forgotPasswordSchema,
   loginSchema,
   refreshTokenSchema,
   registerSchema,
   resendVerificationSchema,
   resetPasswordSchema,
+  updateProfileSchema,
   verifyEmailSchema,
 } from "../modules/auth/auth.schema";
 import {
@@ -244,19 +246,39 @@ const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
   "GET /api/v1/auth/me": {
     summary: "Get current user profile & permissions",
     description:
-      "Returns the authenticated user's profile, tenant scope, accessible branches, and effective permissions.",
+      "Returns the authenticated user's profile, avatarUrl, tenant scope, accessible branches, and effective permissions.",
     responseExample: {
       success: true,
       data: {
         id: SAMPLE_UUID,
         name: "Budi Santoso",
         email: "rizqifajri51@gmail.com",
+        avatarUrl: null,
         tenantId: SAMPLE_UUID_2,
         scope: "TENANT",
         role: { id: SAMPLE_UUID, name: "Admin" },
         permissions: ["menu:list", "order:list"],
       },
     },
+  },
+  "PATCH /api/v1/auth/me": {
+    summary: "Update current user profile",
+    description:
+      "Updates the signed-in user's own display name and/or avatarUrl (R2 presigned URL or null to remove).",
+    body: updateProfileSchema,
+    requestExample: { name: "Rizqi Fajri", avatarUrl: "https://..." },
+    responseExample: {
+      success: true,
+      data: { id: SAMPLE_UUID, name: "Rizqi Fajri", email: "rizqifajri51@gmail.com", avatarUrl: "https://..." },
+      message: "Profile updated",
+    },
+  },
+  "POST /api/v1/auth/change-password": {
+    summary: "Change current user password",
+    description: "Verifies the current password and updates it to a new strong password.",
+    body: changePasswordSchema,
+    requestExample: { currentPassword: "OldPassword1", newPassword: "NewPassword123" },
+    responseExample: { success: true, message: "Password updated successfully" },
   },
 
   // ── Categories ──────────────────────────────────────────────────────────────
@@ -1226,17 +1248,28 @@ const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
   "POST /api/v1/uploads/menu": {
     summary: "Upload menu image",
     description:
-      "Uploads a menu image file (`multipart/form-data`, max 5 MB, JPEG/PNG/WebP) to Cloudflare R2 and returns the stored key and signed URL. Requires `menu:manage`, `menu:create`, or `menu:update`.",
-    multipartFile: {
-      fieldName: "file",
-      description: "Image file (JPEG, PNG, or WebP, max 5 MB)",
-    },
+      "Requests a presigned R2 PUT URL for a menu image (max 5 MB, JPEG/PNG/WebP/GIF). Requires `menu:manage`, `menu:create`, or `menu:update`.",
+    requestExample: { contentType: "image/jpeg", size: 245760 },
     responseStatus: 201,
     responseExample: {
       success: true,
       data: {
-        key: "menus/550e8400-kopi.jpg",
-        url: "https://cdn.example.com/menus/550e8400-kopi.jpg",
+        uploadUrl: "https://account.r2.cloudflarestorage.com/...",
+        imageUrl: "https://account.r2.cloudflarestorage.com/...",
+      },
+    },
+  },
+  "POST /api/v1/uploads/avatar": {
+    summary: "Upload user avatar image",
+    description:
+      "Requests a presigned R2 PUT URL for the signed-in user's profile photo (max 5 MB, JPEG/PNG/WebP/GIF). Available to any signed-in user.",
+    requestExample: { contentType: "image/jpeg", size: 150000 },
+    responseStatus: 201,
+    responseExample: {
+      success: true,
+      data: {
+        uploadUrl: "https://account.r2.cloudflarestorage.com/...",
+        imageUrl: "https://account.r2.cloudflarestorage.com/...",
       },
     },
   },

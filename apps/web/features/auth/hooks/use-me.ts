@@ -5,6 +5,7 @@ export interface MeResponse {
   id: string
   email: string
   name: string
+  avatarUrl?: string | null
   /** The tenant being worked in (a branch while switched). */
   tenantId: string | null
   /** The tenant the user belongs to. */

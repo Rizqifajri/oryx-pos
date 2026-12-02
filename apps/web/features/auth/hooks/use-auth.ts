@@ -4,6 +4,7 @@ import { api, clearSession, getActiveTenantId, type ApiError } from "@/lib/api"
 
 import type { LoginInput } from "../schemas/login"
 import type { RegisterPayload } from "../schemas/register"
+import type { MeResponse } from "./use-me"
 
 export interface LoginData {
   accessToken: string
@@ -81,18 +82,42 @@ export function useLogin() {
   const router = useRouter()
   const queryClient = useQueryClient()
 
-  return useMutation<LoginData, ApiError, LoginInput>({
-    mutationFn: (credentials) =>
-      api.post<LoginData>("/auth/login", credentials),
-    onSuccess: (data) => {
+  return useMutation<
+    { data: LoginData; me: MeResponse | null },
+    ApiError,
+    LoginInput
+  >({
+    mutationFn: async (credentials) => {
+      const data = await api.post<LoginData>("/auth/login", credentials)
       // Start clean even if the previous session ended without a logout
       // (expired token, closed tab): no cached data or branch of another account.
       clearSession()
       queryClient.clear()
       persistSession(data)
 
+      const me = await api.get<MeResponse>("/auth/me").catch(() => null)
+      if (me) {
+        queryClient.setQueryData(["auth", "me"], me)
+      }
+      return { data, me }
+    },
+    onSuccess: ({ me }) => {
       const params = new URLSearchParams(window.location.search)
-      const callbackUrl = params.get("callbackUrl") ?? "/dashboard"
+      const rawCallback = params.get("callbackUrl")
+      const callbackUrl =
+        rawCallback && !rawCallback.startsWith("/select-branch")
+          ? rawCallback
+          : "/dashboard"
+
+      if (me?.branches?.length) {
+        const target =
+          callbackUrl !== "/dashboard"
+            ? `/select-branch?callbackUrl=${encodeURIComponent(callbackUrl)}`
+            : "/select-branch"
+        router.push(target)
+        return
+      }
+
       router.push(callbackUrl)
     },
   })
@@ -166,10 +191,37 @@ export function useForgotPassword() {
 
 export function useResetPassword() {
   const router = useRouter()
+  const qc = useQueryClient()
   return useMutation<{ message?: string }, ApiError, { token: string; password: string }>({
     mutationFn: (payload) => api.post("/auth/reset-password", payload),
     onSuccess: () => {
+      clearSession()
+      qc.clear()
       router.push("/login?reset=true")
     },
+  })
+}
+
+export function useUpdateProfile() {
+  const qc = useQueryClient()
+  return useMutation<
+    { id: string; name: string; email: string; avatarUrl: string | null },
+    ApiError,
+    { name?: string; avatarUrl?: string | null }
+  >({
+    mutationFn: (payload) => api.patch("/auth/me", payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["auth", "me"] })
+    },
+  })
+}
+
+export function useChangePassword() {
+  return useMutation<
+    { message?: string },
+    ApiError,
+    { currentPassword: string; newPassword: string }
+  >({
+    mutationFn: (payload) => api.post("/auth/change-password", payload),
   })
 }

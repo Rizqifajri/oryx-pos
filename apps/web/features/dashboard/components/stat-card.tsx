@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { LucideIcon } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
 
 interface StatCardProps {
   title: string
@@ -10,29 +10,53 @@ interface StatCardProps {
   icon: LucideIcon
   loading?: boolean
   href?: string
+  tone?: "white" | "lime" | "mint" | "coral"
 }
 
-export function StatCard({ title, value, description, icon: Icon, loading, href }: StatCardProps) {
+const TONE_STYLES = {
+  white: "bg-white border-[#E2EBEE] text-[#0F171A]",
+  lime: "bg-[#DCF29B] border-[#C7E86B] text-[#2B4208]",
+  mint: "bg-[#9CD8CB] border-[#7DC8B8] text-[#0F3D36]",
+  coral: "bg-[#F3AEAE] border-[#E89292] text-[#5C1919]",
+} as const
+
+export function StatCard({
+  title,
+  value,
+  description,
+  icon: Icon,
+  loading,
+  href,
+  tone = "white",
+}: StatCardProps) {
   const card = (
-    <Card size="sm" className={"h-full shadow-sm" + (href ? " transition-colors hover:bg-muted/40" : "")}>
-      <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
-        <Icon className="size-4 text-muted-foreground" />
-      </CardHeader>
-      <CardContent>
+    <div
+      className={cn(
+        "flex h-full flex-col justify-between rounded-3xl border p-5 shadow-2xs transition",
+        TONE_STYLES[tone],
+        href && "hover:-translate-y-0.5 hover:shadow-sm",
+      )}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-sm font-semibold opacity-80">{title}</span>
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/75 text-[#0F171A]">
+          <Icon className="size-4" />
+        </span>
+      </div>
+      <div className="mt-4">
         {loading ? (
-          <Skeleton className="h-8 w-16" />
+          <Skeleton className="h-8 w-20 bg-black/10" />
         ) : (
-          <p className="text-3xl font-bold tracking-tight">{value}</p>
+          <p className="text-3xl font-bold tracking-tight tabular-nums">{value}</p>
         )}
-        <p className="mt-1 truncate text-xs text-muted-foreground">{description}</p>
-      </CardContent>
-    </Card>
+        <p className="mt-1 truncate text-xs opacity-75">{description}</p>
+      </div>
+    </div>
   )
 
   if (!href) return card
   return (
-    <Link href={href} className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <Link href={href} className="block rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
       {card}
     </Link>
   )

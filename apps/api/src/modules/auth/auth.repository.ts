@@ -282,4 +282,28 @@ export class AuthRepository {
       })
       .where(eq(users.id, userId));
   }
+
+  async updateUserProfile(
+    userId: string,
+    data: { name?: string; avatarUrl?: string | null },
+  ) {
+    const [updated] = await this.db
+      .update(users)
+      .set(data)
+      .where(eq(users.id, userId))
+      .returning({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        avatarUrl: users.avatarUrl,
+      });
+    return updated ?? null;
+  }
+
+  async updateUserPassword(userId: string, passwordHash: string) {
+    await this.db
+      .update(users)
+      .set({ password: passwordHash })
+      .where(eq(users.id, userId));
+  }
 }

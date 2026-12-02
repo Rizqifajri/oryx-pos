@@ -6,6 +6,7 @@ import bcrypt from "bcrypt";
 import { jwtVerify, SignJWT } from "jose";
 import { GLOBAL_ONLY_PERMISSIONS } from "../../common/constants/permissions";
 import { AppError } from "../../common/errors/app-error";
+import { deleteFromR2, toImageKey } from "../../common/lib/r2";
 import type { UserContext } from "../../common/types/user-context";
 import { findFreeSlug, generateSlug } from "../../common/utils/slug";
 import { DRIZZLE } from "../../database/database.module";
@@ -13,12 +14,14 @@ import { EmailService } from "../email/email.service";
 import { RoleRepository } from "../role/role.repository";
 import { AuthRepository } from "./auth.repository";
 import type {
+  ChangePasswordInput,
   ForgotPasswordInput,
   LoginInput,
   RefreshTokenInput,
   RegisterInput,
   ResendVerificationInput,
   ResetPasswordInput,
+  UpdateProfileInput,
   VerifyEmailInput,
 } from "./auth.schema";
 
@@ -447,6 +450,7 @@ export class AuthService {
       id: user.id,
       email: user.email,
       name: user.name,
+      avatarUrl: user.avatarUrl ?? null,
       tenantId: ctx.tenantId,
       homeTenantId: user.tenantId,
       scope: roleWithPermissions.scope,
@@ -463,5 +467,57 @@ export class AuthService {
             )
           : [],
     };
+  }
+
+  async updateProfile(userId: string, input: UpdateProfileInput) {
+    const existing = await this.authRepo.findUserById(userId);
+    if (!existing) {
+      throw new AppError("User not found", 404);
+    }
+
+    const nextData: { name?: string; avatarUrl?: string | null } = {};
+    if (input.name !== undefined) {
+      nextData.name = input.name;
+    }
+
+    if (input.avatarUrl !== undefined) {
+      const nextKey = input.avatarUrl ? toImageKey(input.avatarUrl) : null;
+      if (existing.avatarUrl && existing.avatarUrl !== nextKey) {
+        await deleteFromR2(existing.avatarUrl).catch(() => {});
+      }
+      nextData.avatarUrl = nextKey;
+    }
+
+    if (Object.keys(nextData).length === 0) {
+      return {
+        id: existing.id,
+        name: existing.name,
+        email: existing.email,
+        avatarUrl: existing.avatarUrl ?? null,
+      };
+    }
+
+    const updated = await this.authRepo.updateUserProfile(userId, nextData);
+    if (!updated) throw new AppError("User not found", 404);
+    return updated;
+  }
+
+  async changePassword(userId: string, input: ChangePasswordInput) {
+    const user = await this.authRepo.findUserById(userId);
+    if (!user) {
+      throw new AppError("User not found", 404);
+    }
+
+    if (!user.password) {
+      throw new AppError("Password is not set on this account", 400);
+    }
+
+    const matches = await bcrypt.compare(input.currentPassword, user.password);
+    if (!matches) {
+      throw new AppError("Current password is incorrect", 400);
+    }
+
+    const hashed = await bcrypt.hash(input.newPassword, 12);
+    await this.authRepo.updateUserPassword(userId, hashed);
   }
 }
