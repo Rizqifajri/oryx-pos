@@ -5,7 +5,9 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
   BookOpen,
+  CalendarCheck,
   ChefHat,
+  Fingerprint,
   LayoutDashboard,
   LayoutGrid,
   MessageSquareHeart,
@@ -38,7 +40,9 @@ const QUICK_ROUTES: {
   { title: "Orders", href: "/order", icon: ShoppingCart, permissions: [PERMISSIONS.ORDER_LIST] },
   { title: "Kitchen TV", href: "/kitchen", icon: ChefHat, permissions: [PERMISSIONS.ORDER_LIST] },
   { title: "Payments", href: "/payments", icon: Wallet, permissions: [PERMISSIONS.TRANSACTION_LIST] },
-  { title: "Menu", href: "/menu", icon: BookOpen, permissions: [PERMISSIONS.MENU_LIST] },
+  { title: "Products", href: "/menu", icon: BookOpen, permissions: [PERMISSIONS.MENU_LIST] },
+  { title: "Clock In", href: "/attendance/clock", icon: Fingerprint, permissions: [PERMISSIONS.ATTENDANCE_CLOCK] },
+  { title: "Attendance", href: "/attendance", icon: CalendarCheck, permissions: [PERMISSIONS.ATTENDANCE_CLOCK, PERMISSIONS.ATTENDANCE_LIST] },
   { title: "Feedbacks", href: "/feedbacks", icon: MessageSquareHeart },
   { title: "Users", href: "/users", icon: Users, permissions: [PERMISSIONS.USER_LIST] },
 ]
@@ -70,26 +74,27 @@ export function DashboardHeader() {
 
   return (
     <>
-      <header className="flex h-16 shrink-0 items-center justify-between gap-3 px-4 sm:px-6">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          <SidebarTrigger className="size-9 rounded-full bg-white border border-[#E2EBEE] shadow-2xs hover:bg-white/90" />
+      <header className="flex h-16 shrink-0 items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+          <SidebarTrigger className="size-9 shrink-0 rounded-full border border-[#E2EBEE] bg-white shadow-2xs hover:bg-white/90" />
 
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="flex h-10 w-full max-w-sm items-center justify-between gap-2 rounded-full border border-[#E2EBEE] bg-white px-4 text-sm text-[#64748B] shadow-2xs transition hover:border-[#CBD5E1]"
+            aria-label="Search pages"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[#E2EBEE] bg-white text-[#64748B] shadow-2xs transition hover:border-[#CBD5E1] sm:h-10 sm:w-full sm:max-w-sm sm:justify-between sm:gap-2 sm:px-4"
           >
-            <span className="flex items-center gap-2 truncate">
+            <span className="flex min-w-0 items-center gap-2 truncate">
               <Search className="size-4 shrink-0 text-[#64748B]" />
-              <span className="truncate">Search pages…</span>
+              <span className="hidden truncate sm:inline">Search pages…</span>
             </span>
-            <kbd className="hidden sm:inline-flex items-center rounded-full bg-[#F5F8FA] px-2 py-0.5 font-mono text-[11px] font-medium text-[#64748B]">
+            <kbd className="hidden items-center rounded-full bg-[#F5F8FA] px-2 py-0.5 font-mono text-[11px] font-medium text-[#64748B] sm:inline-flex">
               ⌘K
             </kbd>
           </button>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-2">
           <BranchSwitcher />
           {canPos && (
             <Link

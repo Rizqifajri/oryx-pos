@@ -60,4 +60,12 @@ export class UploadService {
   ): Promise<{ uploadUrl: string; imageUrl: string }> {
     return this.createPresignedImage(`avatars/${ctx.userId}`, input);
   }
+
+  async createAttendanceSelfieUpload(
+    ctx: UserContext,
+    input: PresignInput,
+  ): Promise<{ uploadUrl: string; imageUrl: string }> {
+    const scope = ctx.tenantId ?? "global";
+    return this.createPresignedImage(`attendance/${scope}/${ctx.userId}`, input);
+  }
 }

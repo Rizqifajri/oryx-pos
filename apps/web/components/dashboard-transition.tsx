@@ -31,7 +31,7 @@ export function DashboardTransition({ children }: { children: React.ReactNode })
   }, [pathname])
 
   return (
-    <div ref={ref} className="flex-1">
+    <div ref={ref} className="min-w-0 flex-1">
       {children}
     </div>
   )

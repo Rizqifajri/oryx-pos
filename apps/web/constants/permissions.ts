@@ -95,6 +95,13 @@ export const PERMISSIONS = {
   TRANSACTION_UPDATE: "transaction:update",
   TRANSACTION_DELETE: "transaction:delete",
   TRANSACTION_MANAGE: "transaction:manage",
+
+  // ─── Attendance & Shift ──────────────────────────────────────────────────
+  ATTENDANCE_CLOCK: "attendance:clock",
+  ATTENDANCE_LIST: "attendance:list",
+  ATTENDANCE_MANAGE: "attendance:manage",
+  SHIFT_LIST: "shift:list",
+  SHIFT_MANAGE: "shift:manage",
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];

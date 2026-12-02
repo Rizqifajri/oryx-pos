@@ -23,6 +23,7 @@ import { UploadModule } from "./modules/upload/upload.module";
 import { UserModule } from "./modules/user/user.module";
 import { FeedbackModule } from "./modules/feedback/feedback.module";
 import { EmailModule } from "./modules/email/email.module";
+import { AttendanceModule } from "./modules/attendance/attendance.module";
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { EmailModule } from "./modules/email/email.module";
     UploadModule,
     TableSessionModule,
     FeedbackModule,
+    AttendanceModule,
   ],
   controllers: [AppController],
   providers: [
