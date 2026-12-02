@@ -13,9 +13,13 @@ import { setupApiDocs } from "./docs/openapi";
 export async function createApp() {
   const app = await NestFactory.create(AppModule, { bodyParser: true });
 
+  const allowedOrigins = env.CORS_ORIGIN.split(",")
+    .map((o) => o.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+
   app.enableCors({
-    origin: env.CORS_ORIGIN,
-    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    origin: allowedOrigins.length <= 1 ? (allowedOrigins[0] ?? "*") : allowedOrigins,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   });
 
   // Every route lives under /api/v1 except the root health check, matching the
