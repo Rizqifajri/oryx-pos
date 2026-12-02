@@ -162,14 +162,18 @@ export function getActiveTenantId(): string | null {
   }
 }
 
-/** Switches branch (null = back to the master) and reloads so no data from the previous tenant survives. */
-export function switchActiveTenant(id: string | null) {
+export function setActiveTenantId(id: string | null) {
   try {
     if (id) localStorage.setItem(ACTIVE_TENANT_KEY, id)
     else localStorage.removeItem(ACTIVE_TENANT_KEY)
     // The POS cart holds menu ids of the tenant it was filled in.
     localStorage.removeItem("dio_cart")
   } catch {}
+}
+
+/** Switches branch (null = back to the master) and reloads so no data from the previous tenant survives. */
+export function switchActiveTenant(id: string | null) {
+  setActiveTenantId(id)
   window.location.reload()
 }
 

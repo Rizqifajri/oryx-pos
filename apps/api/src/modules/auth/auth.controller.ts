@@ -1,10 +1,12 @@
-import { Body, Controller, Get, HttpCode, Post } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Patch, Post } from "@nestjs/common";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { Public } from "../../common/decorators/public.decorator";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import type { UserContext } from "../../common/types/user-context";
 import { AuthService } from "./auth.service";
 import {
+  type ChangePasswordInput,
+  changePasswordSchema,
   type ForgotPasswordInput,
   forgotPasswordSchema,
   type LoginInput,
@@ -17,6 +19,8 @@ import {
   resendVerificationSchema,
   type ResetPasswordInput,
   resetPasswordSchema,
+  type UpdateProfileInput,
+  updateProfileSchema,
   type VerifyEmailInput,
   verifyEmailSchema,
 } from "./auth.schema";
@@ -128,6 +132,32 @@ export class AuthController {
     return {
       success: true,
       data: result,
+    };
+  }
+
+  @Patch("me")
+  async updateProfile(
+    @CurrentUser() user: UserContext,
+    @Body(new ZodValidationPipe(updateProfileSchema)) body: UpdateProfileInput,
+  ) {
+    const result = await this.authService.updateProfile(user.userId, body);
+    return {
+      success: true,
+      data: result,
+      message: "Profile updated",
+    };
+  }
+
+  @Post("change-password")
+  @HttpCode(200)
+  async changePassword(
+    @CurrentUser() user: UserContext,
+    @Body(new ZodValidationPipe(changePasswordSchema)) body: ChangePasswordInput,
+  ) {
+    await this.authService.changePassword(user.userId, body);
+    return {
+      success: true,
+      message: "Password updated successfully",
     };
   }
 }

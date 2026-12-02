@@ -20,15 +20,8 @@ interface PresignInput {
 
 @Injectable()
 export class UploadService {
-  /**
-   * Validates the requested image metadata and returns a presigned PUT URL so the
-   * client can upload straight to R2 (the file never passes through this server),
-   * plus a presigned GET URL for previewing it. The menu is saved with that URL;
-   * the menu service reduces it back to the object key. The client MUST PUT
-   * with the same Content-Type reported here.
-   */
-  async createMenuImageUpload(
-    ctx: UserContext,
+  private async createPresignedImage(
+    folder: string,
     input: PresignInput,
   ): Promise<{ uploadUrl: string; imageUrl: string }> {
     const ext = EXT_BY_TYPE[input.contentType];
@@ -44,10 +37,27 @@ export class UploadService {
       throw new AppError("Image must be 5 MB or smaller", 400);
     }
 
-    const scope = ctx.tenantId ?? "global";
-    const key = `menus/${scope}/${randomUUID()}.${ext}`;
-
+    const key = `${folder}/${randomUUID()}.${ext}`;
     const uploadUrl = await getPresignedUploadUrl(key, input.contentType);
     return { uploadUrl, imageUrl: (await signImageUrl(key)) ?? key };
+  }
+
+  /**
+   * Validates the requested image metadata and returns a presigned PUT URL so the
+   * client can upload straight to R2, plus a presigned GET URL for previewing it.
+   */
+  async createMenuImageUpload(
+    ctx: UserContext,
+    input: PresignInput,
+  ): Promise<{ uploadUrl: string; imageUrl: string }> {
+    const scope = ctx.tenantId ?? "global";
+    return this.createPresignedImage(`menus/${scope}`, input);
+  }
+
+  async createAvatarUpload(
+    ctx: UserContext,
+    input: PresignInput,
+  ): Promise<{ uploadUrl: string; imageUrl: string }> {
+    return this.createPresignedImage(`avatars/${ctx.userId}`, input);
   }
 }
