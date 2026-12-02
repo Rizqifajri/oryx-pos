@@ -8,18 +8,18 @@ import { PushMenuButton } from "@/features/branch/components/push-menu-dialog"
 import { CategorySection } from "../components/category-section"
 import { MenuSection } from "../components/menu-section"
 
-const TABS = ["Menu Items", "Categories"] as const
+const TABS = ["Products", "Categories"] as const
 type Tab = (typeof TABS)[number]
 
 export function MenuPage() {
-  const [tab, setTab] = useState<Tab>("Menu Items")
+  const [tab, setTab] = useState<Tab>("Products")
   const [tenantId, setTenantId] = useState<string | null>(null)
 
   return (
     <div className="space-y-6 p-6">
       <PageHeader
-        title="Menu"
-        description="Items and categories. Changes appear on guests’ QR menus instantly."
+        title="Products"
+        description="Products and categories. Changes appear across your storefront and POS instantly."
         actions={
           <div className="flex items-center gap-2">
             <PushMenuButton />
@@ -45,7 +45,7 @@ export function MenuPage() {
         ))}
       </div>
 
-      {tab === "Menu Items" ? <MenuSection tenantId={tenantId} /> : <CategorySection tenantId={tenantId} />}
+      {tab === "Products" ? <MenuSection tenantId={tenantId} /> : <CategorySection tenantId={tenantId} />}
     </div>
   )
 }

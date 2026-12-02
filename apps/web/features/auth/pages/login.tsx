@@ -6,7 +6,7 @@ const Login = () => {
   return (
     <AuthShell
       title="Welcome back"
-      description="Sign in to manage your restaurant."
+      description="Sign in to manage your business."
       className="max-w-sm"
       footer={
         <>

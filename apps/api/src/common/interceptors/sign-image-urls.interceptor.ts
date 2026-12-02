@@ -22,7 +22,13 @@ async function signImageUrls(value: unknown): Promise<void> {
   if (!isPlainObject(value)) return;
   await Promise.all(
     Object.entries(value).map(async ([key, child]) => {
-      if ((key === "imageUrl" || key === "avatarUrl") && typeof child === "string") {
+      if (
+        (key === "imageUrl" ||
+          key === "avatarUrl" ||
+          key === "clockInSelfieUrl" ||
+          key === "clockOutSelfieUrl") &&
+        typeof child === "string"
+      ) {
         value[key] = await signImageUrl(child);
       } else {
         await signImageUrls(child);

@@ -1273,6 +1273,120 @@ const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
       },
     },
   },
+  "POST /api/v1/uploads/attendance-selfie": {
+    summary: "Upload attendance selfie image",
+    description:
+      "Requests a presigned R2 PUT URL for an attendance clock-in/out selfie (max 5 MB, JPEG/PNG/WebP/GIF). Requires `attendance:clock`.",
+    requestExample: { contentType: "image/jpeg", size: 180000 },
+    responseStatus: 201,
+    responseExample: {
+      success: true,
+      data: {
+        uploadUrl: "https://account.r2.cloudflarestorage.com/...",
+        imageUrl: "https://account.r2.cloudflarestorage.com/...",
+      },
+    },
+  },
+
+  // ── Attendance ──────────────────────────────────────────────────────────────
+  "GET /api/v1/attendance/passkeys": {
+    summary: "List passkeys & WebAuthn challenge options",
+    description:
+      "Lists enrolled Fingerprint/Face ID passkeys for the signed-in user. Pass `?mode=register-options` or `?mode=auth-options` to get WebAuthn options + challengeToken. Requires `attendance:clock`.",
+    responseExample: { success: true, data: { passkeys: [] } },
+  },
+  "POST /api/v1/attendance/passkeys": {
+    summary: "Enroll biometric passkey",
+    description:
+      "Verifies WebAuthn registration response and stores a Fingerprint/Face ID passkey. Requires `attendance:clock`.",
+    responseStatus: 201,
+    responseExample: { success: true, data: { id: SAMPLE_UUID, deviceName: "iPhone Face ID" } },
+  },
+  "DELETE /api/v1/attendance/passkeys/{id}": {
+    summary: "Delete biometric passkey",
+    description: "Removes an enrolled passkey. Requires `attendance:clock` or `attendance:manage`.",
+    responseExample: { success: true, data: null },
+  },
+  "GET /api/v1/attendance/settings": {
+    summary: "Get attendance settings",
+    description:
+      "Returns selfie, biometric, break, grace period, and anti-fake GPS geofence settings. Requires `attendance:clock` or `attendance:list`.",
+    responseExample: {
+      success: true,
+      data: {
+        requireSelfie: true,
+        requireBiometric: false,
+        allowBreak: true,
+        requireLocation: false,
+        geofenceRadiusMeters: 100,
+        maxGpsAccuracyMeters: 150,
+      },
+    },
+  },
+  "PUT /api/v1/attendance/settings": {
+    summary: "Update attendance settings",
+    description: "Updates selfie, biometric, break, and geofence anti-fake GPS rules. Requires `attendance:manage`.",
+    responseExample: { success: true, data: { requireSelfie: true, geofenceRadiusMeters: 100 } },
+  },
+  "GET /api/v1/attendance/shifts": {
+    summary: "List shifts & assignments",
+    description: "Returns shift templates and staff shift assignments. Requires `shift:list` or `attendance:clock`.",
+    responseExample: { success: true, data: { shifts: [], assignments: [] } },
+  },
+  "POST /api/v1/attendance/shifts": {
+    summary: "Create shift template",
+    description: "Creates a new shift template. Requires `shift:manage`.",
+    responseStatus: 201,
+    responseExample: { success: true, data: { id: SAMPLE_UUID, name: "Morning Shift" } },
+  },
+  "POST /api/v1/attendance/shifts/assign": {
+    summary: "Assign shift to staff",
+    description: "Assigns a shift template to a staff member. Requires `shift:manage`.",
+    responseStatus: 201,
+    responseExample: { success: true, data: { id: SAMPLE_UUID } },
+  },
+  "DELETE /api/v1/attendance/shifts/{id}": {
+    summary: "Archive shift template",
+    description: "Deactivates a shift template. Requires `shift:manage`.",
+    responseExample: { success: true, data: { id: SAMPLE_UUID, isActive: false } },
+  },
+  "POST /api/v1/attendance/clock-in": {
+    summary: "Clock in",
+    description:
+      "Clocks in with selfie, optional Fingerprint/Face ID WebAuthn verification, and anti-fake GPS radius validation. Requires `attendance:clock`.",
+    responseStatus: 201,
+    responseExample: { success: true, data: { id: SAMPLE_UUID, status: "CLOCKED_IN" } },
+  },
+  "POST /api/v1/attendance/break-start": {
+    summary: "Start break",
+    description: "Starts a break on the active clock-in session. Requires `attendance:clock`.",
+    responseStatus: 201,
+    responseExample: { success: true, data: { session: { id: SAMPLE_UUID, status: "ON_BREAK" } } },
+  },
+  "POST /api/v1/attendance/break-end": {
+    summary: "End break",
+    description: "Ends the active break and records break duration. Requires `attendance:clock`.",
+    responseStatus: 201,
+    responseExample: { success: true, data: { durationMinutes: 30 } },
+  },
+  "POST /api/v1/attendance/clock-out": {
+    summary: "Clock out",
+    description:
+      "Clocks out with selfie, optional biometric verification, and anti-fake GPS + travel speed check. Requires `attendance:clock`.",
+    responseStatus: 201,
+    responseExample: { success: true, data: { id: SAMPLE_UUID, status: "COMPLETED", workMinutes: 480 } },
+  },
+  "GET /api/v1/attendance/sessions": {
+    summary: "List attendance sessions",
+    description:
+      "Lists attendance records and active session. Staff with `attendance:list` see all tenant records; others see only their own.",
+    responseExample: { success: true, data: { sessions: [], activeSession: null } },
+  },
+  "PATCH /api/v1/attendance/sessions/{id}": {
+    summary: "Adjust attendance session",
+    description: "Allows managers to adjust session status, clock-out time, or notes. Requires `attendance:manage`.",
+    responseExample: { success: true, data: { id: SAMPLE_UUID, status: "COMPLETED" } },
+  },
 
   // ── Users ───────────────────────────────────────────────────────────────────
   "GET /api/v1/users": {
