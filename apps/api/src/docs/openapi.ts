@@ -1,6 +1,5 @@
 import type { INestApplication } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from "@nestjs/swagger";
-import { apiReference } from "@scalar/nestjs-api-reference";
 import { z, type ZodType } from "zod";
 
 import {
@@ -1647,16 +1646,28 @@ export function setupApiDocs(app: INestApplication) {
     },
   );
 
-  app.use(
+  app.getHttpAdapter().get(
     "/docs",
-    apiReference({
-      content: document,
-      theme: "kepler",
-      pageTitle: "Oryx POS API Reference",
-      defaultHttpClient: {
-        targetKey: "js",
-        clientKey: "fetch",
-      },
-    }),
+    (_req: unknown, res: { type: (t: string) => { send: (body: string) => void } }) => {
+      res.type("text/html").send(`<!doctype html>
+<html>
+  <head>
+    <title>Oryx POS API Reference</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <script
+      id="api-reference"
+      data-url="/openapi.json"
+      data-configuration='${JSON.stringify({
+        theme: "kepler",
+        defaultHttpClient: { targetKey: "js", clientKey: "fetch" },
+      })}'
+    ></script>
+    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+  </body>
+</html>`);
+    },
   );
 }
