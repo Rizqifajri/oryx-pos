@@ -106,7 +106,7 @@ export function CartPage() {
           <p className="mt-1.5 text-[13px] text-pm-muted">Pilih menu favorit Anda terlebih dahulu.</p>
           <Link
             href={basePath}
-            className="mt-6 inline-flex h-11 items-center rounded-full bg-pm-ink px-5 text-[13px] font-bold text-white"
+            className="mt-6 inline-flex h-11 items-center rounded-full bg-pm-ink px-5 text-[13px] font-bold text-pm-on-ink"
           >
             Lihat menu
           </Link>
@@ -131,12 +131,12 @@ export function CartPage() {
           </Banner>
         )}
 
-        <ul className="divide-y divide-pm-line overflow-hidden rounded-[14px] bg-pm-surface shadow-pm-card">
+        <ul className="divide-y divide-pm-line overflow-hidden rounded-pm-lg bg-pm-surface shadow-pm-card">
           {cart.lines.map((line) => {
             const issue = issues[line.menuId]
             return (
               <li key={line.lineId} className={cn("flex gap-3 p-3", issue && "bg-[#FBEFEC]")}>
-                <div className="size-12 shrink-0 overflow-hidden rounded-[8px] bg-pm-surface-muted">
+                <div className="size-12 shrink-0 overflow-hidden rounded-pm-sm bg-pm-surface-muted">
                   {line.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={line.imageUrl} alt="" className="size-full object-cover" />
@@ -193,7 +193,7 @@ export function CartPage() {
           + Tambah menu lain
         </Link>
 
-        <section aria-label="Ringkasan" className="space-y-1.5 rounded-[14px] bg-pm-surface p-3 text-[13px] shadow-pm-card">
+        <section aria-label="Ringkasan" className="space-y-1.5 rounded-pm-lg bg-pm-surface p-3 text-[13px] shadow-pm-card">
           <Row label="Subtotal" value={formatRupiah(cart.subtotal)} />
           <Row label="Pajak Restoran (10%)" value={formatRupiah(tax)} muted />
           <Row label="Service Charge (5%)" value={formatRupiah(service)} muted />
@@ -212,7 +212,7 @@ export function CartPage() {
           type="button"
           disabled={!canSubmit || submit.isPending}
           onClick={() => setConfirmOpen(true)}
-          className="mx-auto flex h-13 w-full max-w-[720px] items-center justify-between rounded-full bg-pm-ink px-5 text-[14px] font-bold text-white disabled:bg-pm-surface-muted disabled:text-pm-subtle"
+          className="mx-auto flex h-13 w-full max-w-[720px] items-center justify-between rounded-full bg-pm-ink px-5 text-[14px] font-bold text-pm-on-ink disabled:bg-pm-surface-muted disabled:text-pm-subtle"
         >
           <span>Kirim Pesanan</span>
           <span className="tabular-nums">
@@ -222,7 +222,7 @@ export function CartPage() {
       </div>
 
       <Dialog open={confirmOpen} onOpenChange={(open) => !submit.isPending && setConfirmOpen(open)}>
-        <DialogContent showCloseButton={false} className="public-menu max-w-[calc(100%-32px)] rounded-[20px] bg-pm-surface sm:max-w-[400px]">
+        <DialogContent showCloseButton={false} className="public-menu max-w-[calc(100%-32px)] rounded-pm-xl bg-pm-surface sm:max-w-[400px]">
           <DialogHeader>
             <DialogTitle className="text-[17px] font-bold">Kirim pesanan ke dapur?</DialogTitle>
             <DialogDescription className="text-[13px] text-pm-muted">
@@ -243,7 +243,7 @@ export function CartPage() {
               type="button"
               disabled={submit.isPending}
               onClick={send}
-              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-pm-ink text-[13px] font-bold text-white"
+              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-pm-ink text-[13px] font-bold text-pm-on-ink"
             >
               {submit.isPending && <Loader2 className="size-4 animate-spin" aria-hidden />}
               {submit.isPending ? "Mengirim…" : "Kirim"}
@@ -284,7 +284,7 @@ function LineNote({ name, note, onSave }: { name: string; note: string; onSave: 
         type="button"
         onClick={() => setDraft(note)}
         aria-label={`Ubah catatan untuk ${name}`}
-        className="mt-1.5 flex w-full items-start gap-1.5 rounded-[10px] bg-pm-surface-muted px-2.5 py-1.5 text-left text-[12px] leading-[16px]"
+        className="mt-1.5 flex w-full items-start gap-1.5 rounded-pm-md bg-pm-surface-muted px-2.5 py-1.5 text-left text-[12px] leading-[16px]"
       >
         <NotebookPen className="mt-px size-3.5 shrink-0 text-pm-muted" aria-hidden />
         <span className="min-w-0 flex-1 break-words">{note}</span>
@@ -318,10 +318,10 @@ function LineNote({ name, note, onSave }: { name: string; note: string; onSave: 
         autoFocus
         aria-label={`Catatan untuk ${name}`}
         placeholder="Contoh: tidak pedas, tanpa bawang"
-        className="w-full resize-none rounded-[10px] bg-pm-surface-muted px-2.5 py-1.5 text-[12px] leading-[16px] outline-none placeholder:text-pm-subtle"
+        className="w-full resize-none rounded-pm-md bg-pm-surface-muted px-2.5 py-1.5 text-[12px] leading-[16px] outline-none placeholder:text-pm-subtle"
       />
       <div className="flex items-center gap-2">
-        <button type="submit" className="h-8 rounded-full bg-pm-ink px-3.5 text-[12px] font-bold text-white">
+        <button type="submit" className="h-8 rounded-full bg-pm-ink px-3.5 text-[12px] font-bold text-pm-on-ink">
           Simpan
         </button>
         <button type="button" onClick={() => setDraft(null)} className="h-8 px-2 text-[12px] font-bold text-pm-muted">

@@ -90,7 +90,7 @@ export function HelpActions({ className }: { className?: string }) {
                 // Moving needs a word on where to; the others send right away.
                 action.type === "move_table" ? setMoveNote((n) => (n === null ? "" : null)) : send(action.type)
               }
-              className="flex w-full items-center gap-3 rounded-[14px] bg-pm-surface p-3 text-left shadow-pm-card disabled:opacity-60"
+              className="flex w-full items-center gap-3 rounded-pm-lg bg-pm-surface p-3 text-left shadow-pm-card disabled:opacity-60"
             >
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-pm-surface-muted">
                 <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
@@ -104,7 +104,7 @@ export function HelpActions({ className }: { className?: string }) {
             </button>
             {action.type === "move_table" && moveNote !== null && (
               <form
-                className="mt-2 space-y-2 rounded-[14px] bg-pm-surface p-3 shadow-pm-card"
+                className="mt-2 space-y-2 rounded-pm-lg bg-pm-surface p-3 shadow-pm-card"
                 onSubmit={(e) => {
                   e.preventDefault()
                   send("move_table", moveNote.trim() || undefined)
@@ -118,12 +118,12 @@ export function HelpActions({ className }: { className?: string }) {
                   value={moveNote}
                   onChange={(e) => setMoveNote(e.target.value.slice(0, 200))}
                   placeholder="Contoh: area outdoor, gabung dengan Meja 5"
-                  className="h-10 w-full rounded-[12px] bg-pm-surface-muted px-3 text-[13px] outline-none placeholder:text-pm-subtle"
+                  className="h-10 w-full rounded-pm-md bg-pm-surface-muted px-3 text-[13px] outline-none placeholder:text-pm-subtle"
                 />
                 <button
                   type="submit"
                   disabled={sending}
-                  className="h-10 w-full rounded-full bg-pm-ink text-[13px] font-bold text-white disabled:opacity-60"
+                  className="h-10 w-full rounded-full bg-pm-ink text-[13px] font-bold text-pm-on-ink disabled:opacity-60"
                 >
                   {sending ? "Mengirim…" : "Kirim permintaan"}
                 </button>
@@ -141,7 +141,7 @@ export function HelpSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="public-menu mx-auto gap-0 rounded-t-[20px] border-pm-line bg-pm-bg p-4 pb-[calc(16px+env(safe-area-inset-bottom))] sm:bottom-6 sm:max-w-[560px] sm:rounded-[20px]"
+        className="public-menu mx-auto gap-0 rounded-t-pm-xl border-pm-line bg-pm-bg p-4 pb-[calc(16px+env(safe-area-inset-bottom))] sm:bottom-6 sm:max-w-[560px] sm:rounded-pm-xl"
       >
         <SheetTitle className="text-[16px] font-bold text-pm-ink">Panggil Pelayan</SheetTitle>
         <SheetDescription className="mb-4 text-[12px] text-pm-muted">

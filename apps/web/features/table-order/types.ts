@@ -1,11 +1,42 @@
 export type MenuBadge = "chef_pick" | "best_seller" | "new" | "spicy"
 
+export type MenuThemeColor =
+  | "bg" | "surface" | "surfaceMuted" | "ink" | "onInk" | "muted" | "subtle"
+  | "line" | "pillBg" | "pillFg" | "accent" | "success" | "best"
+
+export type MenuThemeLayout = Partial<{
+  showCover: boolean
+  showRestaurantCard: boolean
+  showSearch: boolean
+  showCategoryRail: boolean
+  showBadges: boolean
+  cardStyle: "grid" | "list"
+}>
+
+/** A cover banner; it may open a menu item or an external link (not both). */
+export type MenuBanner = { imageUrl: string; menuId?: string; url?: string }
+
+/** Public menu design. Unset fields inherit the master tenant, then the default design. */
+export type MenuTheme = {
+  /** Presigned URLs when read from the API. */
+  logoUrl?: string
+  /** One = static cover, several = slider. */
+  banners?: MenuBanner[]
+  colors?: Partial<Record<MenuThemeColor, string>>
+  font?: "jakarta" | "inter" | "poppins" | "playfair"
+  radius?: "sharp" | "default" | "round"
+  layout?: MenuThemeLayout
+}
+
 export type PublicTenant = {
   id: string
   name: string
   slug: string
   tagline: string | null
   isOpen: boolean
+  menuTheme?: MenuTheme | null
+  /** The master's theme when this tenant is a branch (it inherits unset fields). */
+  parentMenuTheme?: MenuTheme | null
 }
 
 export type PublicTable = { id: string; name: string }

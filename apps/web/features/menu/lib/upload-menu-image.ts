@@ -6,13 +6,13 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL
  * The file never passes through the web server or the API. Returns a presigned
  * GET URL for the image (the API stores just the object key when the menu is saved).
  */
-export async function uploadMenuImage(file: File): Promise<string> {
+export async function uploadMenuImage(file: File, endpoint = "/uploads/menu"): Promise<string> {
   const token =
     typeof window !== "undefined"
       ? localStorage.getItem("access_token")
       : null
 
-  const presignRes = await fetch(`${API_BASE}/uploads/menu`, {
+  const presignRes = await fetch(`${API_BASE}${endpoint}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

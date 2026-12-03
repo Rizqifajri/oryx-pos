@@ -5,26 +5,44 @@ import Link from "next/link"
 import { ArrowLeft, BellRing, ConciergeBell, Search, User } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { tableLabel } from "../format"
-import { useLiveTable, useLiveTenant } from "../hooks"
+import { useLiveTable } from "../hooks"
+import type { PublicTable, PublicTenant } from "../types"
 import { IconButton } from "./primitives"
+
+/** The tenant's logo, or the default cloche icon. */
+function BrandMark({ logoUrl, className, iconClassName }: { logoUrl?: string; className: string; iconClassName: string }) {
+  if (logoUrl) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={logoUrl} alt="" className={cn(className, "shrink-0 object-cover")} />
+  }
+  return (
+    <div className={cn(className, "grid shrink-0 place-items-center bg-pm-surface-muted")}>
+      <ConciergeBell className={iconClassName} strokeWidth={1.75} aria-hidden />
+    </div>
+  )
+}
 
 /**
  * A. Sticky app header. The hairline appears only once the page scrolls.
  * The search button is mobile-only: tablet+ always shows the search bar.
  */
 export function MenuHeader({
+  tenant,
+  table,
+  logoUrl,
   title = "Menu Meja",
   onCallWaiter,
   onSearch,
   onProfile,
 }: {
+  tenant: PublicTenant
+  table: PublicTable
+  logoUrl?: string
   title?: string
   onCallWaiter: () => void
   onSearch?: () => void
   onProfile: () => void
 }) {
-  const tenant = useLiveTenant()
-  const table = useLiveTable()
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
@@ -40,9 +58,7 @@ export function MenuHeader({
       className="sticky top-0 z-30 border-b border-transparent bg-pm-bg pt-[env(safe-area-inset-top)] transition-colors data-scrolled:border-pm-line"
     >
       <div className="mx-auto flex h-14 max-w-[1120px] items-center gap-3 px-3 sm:px-4">
-        <div className="grid size-7 shrink-0 place-items-center rounded-[8px] bg-pm-surface-muted">
-          <ConciergeBell className="size-[16px]" strokeWidth={1.75} aria-hidden />
-        </div>
+        <BrandMark logoUrl={logoUrl} className="size-7 rounded-pm-sm" iconClassName="size-[16px]" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[10px] leading-[12px] font-semibold tracking-[0.08em] text-pm-muted uppercase">
             {tenant.name}
@@ -67,14 +83,18 @@ export function MenuHeader({
 }
 
 /** B. Restaurant card. Below 400px the table chip wraps under the name. */
-export function RestaurantCard() {
-  const tenant = useLiveTenant()
-  const table = useLiveTable()
+export function RestaurantCard({
+  tenant,
+  table,
+  logoUrl,
+}: {
+  tenant: PublicTenant
+  table: PublicTable
+  logoUrl?: string
+}) {
   return (
-    <section className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[12px] bg-pm-surface p-3 shadow-pm-card">
-      <div className="grid size-9 shrink-0 place-items-center rounded-[8px] bg-pm-surface-muted">
-        <ConciergeBell className="size-[18px]" strokeWidth={1.75} aria-hidden />
-      </div>
+    <section className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-pm-md bg-pm-surface p-3 shadow-pm-card">
+      <BrandMark logoUrl={logoUrl} className="size-9 rounded-pm-sm" iconClassName="size-[18px]" />
       <div className="min-w-0 flex-1 basis-[160px]">
         <h2 className="truncate text-[15px] leading-[20px] font-extrabold tracking-[0.01em] uppercase">
           {tenant.name}

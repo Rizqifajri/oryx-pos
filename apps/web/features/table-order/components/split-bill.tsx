@@ -58,9 +58,9 @@ function billItems(view: SessionView): SplitItem[] {
 
 function CountStepper({ value, min, max, onChange, label }: { value: number; min: number; max: number; onChange: (n: number) => void; label: string }) {
   return (
-    <div className="flex items-center justify-between rounded-[12px] bg-pm-bg px-3 py-2">
+    <div className="flex items-center justify-between rounded-pm-md bg-pm-bg px-3 py-2">
       <span className="text-[13px] font-semibold">{label}</span>
-      <div className="inline-flex h-9 items-center rounded-full bg-pm-ink text-white">
+      <div className="inline-flex h-9 items-center rounded-full bg-pm-ink text-pm-on-ink">
         <button type="button" aria-label="Kurangi" disabled={value <= min} onClick={() => onChange(value - 1)} className="grid size-9 place-items-center disabled:opacity-40">
           <Minus className="size-3.5" />
         </button>
@@ -79,7 +79,7 @@ export function SplitBillSheet({ view, open, onOpenChange }: { view: SessionView
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="public-menu mx-auto max-h-[92dvh] gap-0 overflow-y-auto rounded-t-[20px] border-pm-line bg-pm-surface p-0 sm:bottom-6 sm:max-w-[560px] sm:rounded-[20px]"
+        className="public-menu mx-auto max-h-[92dvh] gap-0 overflow-y-auto rounded-t-pm-xl border-pm-line bg-pm-surface p-0 sm:bottom-6 sm:max-w-[560px] sm:rounded-pm-xl"
       >
         {open && <SplitEditor view={view} onDone={() => onOpenChange(false)} />}
       </SheetContent>
@@ -159,7 +159,7 @@ function SplitEditor({ view, onDone }: { view: SessionView; onDone: () => void }
               }}
               className={cn(
                 "h-9 rounded-full text-[12px] font-bold",
-                mode === m.value ? "bg-pm-ink text-white" : "text-pm-muted",
+                mode === m.value ? "bg-pm-ink text-pm-on-ink" : "text-pm-muted",
               )}
             >
               {m.label}
@@ -186,8 +186,8 @@ function SplitEditor({ view, onDone }: { view: SessionView; onDone: () => void }
                   aria-selected={active === i}
                   onClick={() => setActive(i)}
                   className={cn(
-                    "shrink-0 rounded-[12px] px-3 py-1.5 text-left",
-                    active === i ? "bg-pm-ink text-white" : "bg-pm-bg text-pm-ink",
+                    "shrink-0 rounded-pm-md px-3 py-1.5 text-left",
+                    active === i ? "bg-pm-ink text-pm-on-ink" : "bg-pm-bg text-pm-ink",
                   )}
                 >
                   <span className="block max-w-28 truncate text-[12px] font-bold">{shareName(i)}</span>
@@ -195,7 +195,7 @@ function SplitEditor({ view, onDone }: { view: SessionView; onDone: () => void }
                 </button>
               ))}
             </div>
-            <ul className="divide-y divide-pm-line rounded-[12px] bg-pm-bg">
+            <ul className="divide-y divide-pm-line rounded-pm-md bg-pm-bg">
               {items.map((item) => {
                 const counts = assignment[item.id] ?? []
                 const mine = counts[active] ?? 0
@@ -212,7 +212,7 @@ function SplitEditor({ view, onDone }: { view: SessionView; onDone: () => void }
                         {others.length > 0 && ` · ${others.join(", ")}`}
                       </span>
                     </span>
-                    <div className={cn("inline-flex h-9 items-center rounded-full", mine ? "bg-pm-ink text-white" : "bg-pm-surface text-pm-ink")}>
+                    <div className={cn("inline-flex h-9 items-center rounded-full", mine ? "bg-pm-ink text-pm-on-ink" : "bg-pm-surface text-pm-ink")}>
                       <button type="button" aria-label={`Kurangi ${item.name} dari ${shareName(active)}`} disabled={!mine} onClick={() => bump(-1)} className="grid size-9 place-items-center disabled:opacity-30">
                         <Minus className="size-3.5" />
                       </button>
@@ -241,7 +241,7 @@ function SplitEditor({ view, onDone }: { view: SessionView; onDone: () => void }
           <p className="text-[12px] font-semibold">Bagian</p>
           <ul className="space-y-1.5">
             {labels.map((name, i) => (
-              <li key={i} className="flex items-center gap-2 rounded-[12px] bg-pm-bg px-3 py-2">
+              <li key={i} className="flex items-center gap-2 rounded-pm-md bg-pm-bg px-3 py-2">
                 <span className="grid size-7 shrink-0 place-items-center rounded-full bg-pm-surface text-[12px] font-bold tabular-nums">{i + 1}</span>
                 <input
                   value={name}
@@ -252,10 +252,10 @@ function SplitEditor({ view, onDone }: { view: SessionView; onDone: () => void }
                   }}
                   placeholder={`Nama (opsional)`}
                   aria-label={`Nama bagian ${i + 1}`}
-                  className="h-9 min-w-0 flex-1 rounded-[10px] bg-pm-surface px-2.5 text-[13px] outline-none placeholder:text-pm-subtle"
+                  className="h-9 min-w-0 flex-1 rounded-pm-md bg-pm-surface px-2.5 text-[13px] outline-none placeholder:text-pm-subtle"
                 />
                 {mode === "custom" ? (
-                  <label className="flex h-9 w-32 items-center gap-1 rounded-[10px] bg-pm-surface px-2.5 text-[13px]">
+                  <label className="flex h-9 w-32 items-center gap-1 rounded-pm-md bg-pm-surface px-2.5 text-[13px]">
                     <span className="text-pm-muted">Rp</span>
                     <input
                       inputMode="numeric"
@@ -294,7 +294,7 @@ function SplitEditor({ view, onDone }: { view: SessionView; onDone: () => void }
           type="button"
           disabled={!!problem || split.isPending}
           onClick={submit}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-pm-ink text-[14px] font-bold text-white disabled:opacity-50"
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-pm-ink text-[14px] font-bold text-pm-on-ink disabled:opacity-50"
         >
           {split.isPending && <Loader2 className="size-4 animate-spin" aria-hidden />}
           Bagi jadi {count} bagian
@@ -314,7 +314,7 @@ export function SplitSharesPanel({ view }: { view: SessionView }) {
 
   return (
     <section aria-label="Tagihan dibagi" className="space-y-3">
-      <div className="flex items-center gap-2 rounded-[14px] bg-pm-surface p-3 shadow-pm-card">
+      <div className="flex items-center gap-2 rounded-pm-lg bg-pm-surface p-3 shadow-pm-card">
         <span className="grid size-9 place-items-center rounded-full bg-pm-surface-muted" aria-hidden>
           <Users className="size-4" />
         </span>
@@ -388,7 +388,7 @@ function ShareCard({ share, billId, itemName }: { share: BillShare; billId: stri
   }
 
   return (
-    <article className={cn("rounded-[14px] bg-pm-surface p-3 shadow-pm-card", isPaid && "opacity-75")}>
+    <article className={cn("rounded-pm-lg bg-pm-surface p-3 shadow-pm-card", isPaid && "opacity-75")}>
       <header className="flex items-center gap-2">
         <h3 className="min-w-0 flex-1 truncate text-[14px] font-bold">{share.label}</h3>
         <span className="text-[15px] font-extrabold tabular-nums">{formatRupiah(share.amount)}</span>
@@ -412,7 +412,7 @@ function ShareCard({ share, billId, itemName }: { share: BillShare; billId: stri
             type="button"
             disabled={pay.isPending}
             onClick={payOnline}
-            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-pm-ink text-[12px] font-bold text-white disabled:opacity-50"
+            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-pm-ink text-[12px] font-bold text-pm-on-ink disabled:opacity-50"
           >
             <QrCode className="size-3.5" aria-hidden />
             {inFlight ? "Lanjutkan bayar" : "Bayar online"}

@@ -61,6 +61,15 @@ export class UploadService {
     return this.createPresignedImage(`avatars/${ctx.userId}`, input);
   }
 
+  /** Logo / cover for the tenant's public menu design. */
+  async createBrandingUpload(
+    ctx: UserContext,
+    input: PresignInput,
+  ): Promise<{ uploadUrl: string; imageUrl: string }> {
+    if (!ctx.tenantId) throw new AppError("Tenant context required", 400);
+    return this.createPresignedImage(`branding/${ctx.tenantId}`, input);
+  }
+
   async createAttendanceSelfieUpload(
     ctx: UserContext,
     input: PresignInput,

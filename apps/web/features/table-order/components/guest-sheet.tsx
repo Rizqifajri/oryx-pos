@@ -19,14 +19,14 @@ export function GuestSheet({ open, onOpenChange }: { open: boolean; onOpenChange
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="public-menu mx-auto gap-0 rounded-t-[20px] border-pm-line bg-pm-surface p-4 pb-[calc(16px+env(safe-area-inset-bottom))] sm:bottom-6 sm:max-w-[520px] sm:rounded-[20px]"
+        className="public-menu mx-auto gap-0 rounded-t-pm-xl border-pm-line bg-pm-surface p-4 pb-[calc(16px+env(safe-area-inset-bottom))] sm:bottom-6 sm:max-w-[520px] sm:rounded-pm-xl"
       >
         <SheetTitle className="text-[16px] font-bold text-pm-ink">Sesi tamu</SheetTitle>
         <SheetDescription className="text-[12px] text-pm-muted">
           Semua tamu yang memindai QR {tableLabel(table.name)} berbagi satu tagihan.
         </SheetDescription>
 
-        <dl className="mt-4 divide-y divide-pm-line rounded-[12px] bg-pm-bg text-[13px]">
+        <dl className="mt-4 divide-y divide-pm-line rounded-pm-md bg-pm-bg text-[13px]">
           {[
             ["Restoran", tenant.name],
             ["Meja", tableLabel(table.name)],

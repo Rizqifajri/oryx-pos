@@ -11,7 +11,7 @@ export const MenuSearch = forwardRef<
   { value: string; onChange: (value: string) => void; onFilter: () => void; filterActive: boolean }
 >(function MenuSearch({ value, onChange, onFilter, filterActive }, ref) {
   return (
-    <div className="flex h-10 items-center gap-2 rounded-[12px] bg-pm-surface-muted pr-1 pl-3">
+    <div className="flex h-10 items-center gap-2 rounded-pm-md bg-pm-surface-muted pr-1 pl-3">
       <Search className="size-[14px] shrink-0 text-pm-muted" strokeWidth={1.75} aria-hidden />
       <input
         ref={ref}
@@ -37,7 +37,7 @@ export const MenuSearch = forwardRef<
         type="button"
         aria-label="Filter dan urutkan"
         onClick={onFilter}
-        className="relative grid size-8 place-items-center rounded-[8px] text-pm-ink"
+        className="relative grid size-8 place-items-center rounded-pm-sm text-pm-ink"
       >
         <SlidersHorizontal className="size-[16px]" strokeWidth={1.75} aria-hidden />
         {filterActive && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-pm-accent" />}
@@ -77,8 +77,8 @@ export function CategoryRail({
                 aria-current={active ? "true" : undefined}
                 onClick={() => onSelect(entry.id)}
                 className={cn(
-                  "flex w-12 flex-col items-center justify-center gap-1 rounded-[8px] py-2 sm:w-14 lg:w-full lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3",
-                  active ? "bg-pm-ink font-semibold text-white" : "bg-pm-surface text-pm-muted",
+                  "flex w-12 flex-col items-center justify-center gap-1 rounded-pm-sm py-2 sm:w-14 lg:w-full lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3",
+                  active ? "bg-pm-ink font-semibold text-pm-on-ink" : "bg-pm-surface text-pm-muted",
                 )}
               >
                 <Icon className="size-[16px] shrink-0" strokeWidth={1.75} aria-hidden />
@@ -154,7 +154,7 @@ export function FilterSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="public-menu mx-auto gap-0 rounded-t-[20px] border-pm-line bg-pm-surface p-4 pb-[calc(16px+env(safe-area-inset-bottom))] sm:bottom-6 sm:max-w-[520px] sm:rounded-[20px]"
+        className="public-menu mx-auto gap-0 rounded-t-pm-xl border-pm-line bg-pm-surface p-4 pb-[calc(16px+env(safe-area-inset-bottom))] sm:bottom-6 sm:max-w-[520px] sm:rounded-pm-xl"
       >
         <SheetTitle className="text-[16px] font-bold text-pm-ink">Filter & urutkan</SheetTitle>
         <SheetDescription className="text-[12px] text-pm-muted">
@@ -172,7 +172,7 @@ export function FilterSheet({
                 onClick={() => onChange({ ...filters, sort: s.value })}
                 className={cn(
                   "h-9 rounded-full px-4 text-[12px] font-semibold",
-                  filters.sort === s.value ? "bg-pm-ink text-white" : "bg-pm-surface-muted text-pm-ink",
+                  filters.sort === s.value ? "bg-pm-ink text-pm-on-ink" : "bg-pm-surface-muted text-pm-ink",
                 )}
               >
                 {s.label}
@@ -202,7 +202,7 @@ export function FilterSheet({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="h-11 flex-1 rounded-full bg-pm-ink text-[13px] font-bold text-white"
+            className="h-11 flex-1 rounded-full bg-pm-ink text-[13px] font-bold text-pm-on-ink"
           >
             Terapkan
           </button>

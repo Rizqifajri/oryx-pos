@@ -97,17 +97,17 @@ export function CartBar() {
 
   return (
     <div className="fixed inset-x-3 bottom-[calc(56px+12px+env(safe-area-inset-bottom))] z-30 mx-auto max-w-[720px]">
-      <div className="pm-cart-in flex h-13 items-center gap-2 rounded-full bg-pm-ink py-1.5 pr-1.5 pl-2 text-white shadow-pm-float">
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-[12px] font-bold text-pm-ink tabular-nums">
+      <div className="pm-cart-in flex h-13 items-center gap-2 rounded-full bg-pm-ink py-1.5 pr-1.5 pl-2 text-pm-on-ink shadow-pm-float">
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-pm-on-ink text-[12px] font-bold text-pm-ink tabular-nums">
           {itemCount}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] leading-[13px] font-medium text-white/70">Total Pesanan</p>
+          <p className="text-[10px] leading-[13px] font-medium text-pm-on-ink/70">Total Pesanan</p>
           <p className="text-[16px] leading-[20px] font-extrabold tabular-nums">{formatRupiah(total)}</p>
         </div>
         <Link
           href={`${basePath}/cart`}
-          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[12px] leading-[16px] font-bold text-pm-ink"
+          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-pm-on-ink px-4 text-[12px] leading-[16px] font-bold text-pm-ink"
         >
           Lihat Pesanan
           <ArrowRight className="size-[14px]" strokeWidth={2.25} aria-hidden />

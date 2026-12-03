@@ -1,8 +1,9 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useMemo } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { GuestApiError } from "./api"
+import { mergeTheme } from "./theme"
 import { useGuest } from "./session-context"
 import type { SplitPayload } from "@/lib/split-bill"
 import type {
@@ -228,4 +229,13 @@ export function useLiveTenant() {
   const { guest } = useGuest()
   const { data: view } = useSessionView()
   return view?.tenant ?? guest.tenant
+}
+
+/** The menu design in effect: the branch's own theme over its master's. */
+export function useMenuTheme() {
+  const tenant = useLiveTenant()
+  return useMemo(
+    () => mergeTheme(tenant.parentMenuTheme, tenant.menuTheme),
+    [tenant.parentMenuTheme, tenant.menuTheme],
+  )
 }

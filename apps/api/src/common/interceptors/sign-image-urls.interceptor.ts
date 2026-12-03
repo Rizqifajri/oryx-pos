@@ -25,6 +25,7 @@ async function signImageUrls(value: unknown): Promise<void> {
       if (
         (key === "imageUrl" ||
           key === "avatarUrl" ||
+          key === "logoUrl" ||
           key === "clockInSelfieUrl" ||
           key === "clockOutSelfieUrl") &&
         typeof child === "string"

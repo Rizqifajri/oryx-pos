@@ -163,42 +163,48 @@
     --color-pm-success: #3DA35D;
     --color-pm-best: #4E7A55;
     --color-pm-danger: #C2412D;
+    --color-pm-on-ink: #FFFFFF;
+    --radius-pm-sm: 8px;
+    --radius-pm-md: 12px;
+    --radius-pm-lg: 14px;
+    --radius-pm-xl: 20px;
     --shadow-pm-card: 0 1px 2px rgb(20 20 20 / 0.04);
     --shadow-pm-float: 0 8px 24px rgb(20 20 20 / 0.18);
 }
 
 /* Applied to the route wrapper and to every portaled sheet/dialog, so shadcn
-   primitives inherit the look. The app scales <html> to 125%, which would
+   primitives inherit the look. Everything points at the pm tokens so a tenant's
+   menu theme (features/table-order/theme.ts) only overrides those. The app scales <html> to 125%, which would
    inflate rem-based spacing; the design is specified in px, so the spacing
    unit is pinned to 4px here (Tailwind v4 reads --spacing at runtime). */
 .public-menu {
     --spacing: 4px;
-    --background: #F6F4EF;
-    --foreground: #141414;
-    --card: #FFFFFF;
-    --card-foreground: #141414;
-    --popover: #FFFFFF;
-    --popover-foreground: #141414;
-    --primary: #141414;
-    --primary-foreground: #FFFFFF;
-    --secondary: #EFECE5;
-    --secondary-foreground: #141414;
-    --muted: #EFECE5;
-    --muted-foreground: #6F6B64;
-    --accent: #EFECE5;
-    --accent-foreground: #141414;
-    --destructive: #C2412D;
-    --border: #E7E3DB;
-    --input: #E7E3DB;
-    --ring: #141414;
-    --radius: 12px;
+    --background: var(--color-pm-bg);
+    --foreground: var(--color-pm-ink);
+    --card: var(--color-pm-surface);
+    --card-foreground: var(--color-pm-ink);
+    --popover: var(--color-pm-surface);
+    --popover-foreground: var(--color-pm-ink);
+    --primary: var(--color-pm-ink);
+    --primary-foreground: var(--color-pm-on-ink);
+    --secondary: var(--color-pm-surface-muted);
+    --secondary-foreground: var(--color-pm-ink);
+    --muted: var(--color-pm-surface-muted);
+    --muted-foreground: var(--color-pm-muted);
+    --accent: var(--color-pm-surface-muted);
+    --accent-foreground: var(--color-pm-ink);
+    --destructive: var(--color-pm-danger);
+    --border: var(--color-pm-line);
+    --input: var(--color-pm-line);
+    --ring: var(--color-pm-ink);
+    --radius: var(--radius-pm-md);
     color-scheme: light;
-    font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-pm, var(--font-pm-jakarta)), ui-sans-serif, system-ui, sans-serif;
     -webkit-tap-highlight-color: transparent;
 }
 
 .public-menu :focus-visible {
-    outline: 2px solid #141414;
+    outline: 2px solid var(--color-pm-ink);
     outline-offset: 2px;
 }
 

@@ -1,16 +1,10 @@
 import type { Metadata, Viewport } from "next"
-import { Plus_Jakarta_Sans } from "next/font/google"
 import { Toaster } from "sonner"
-import { cn } from "@/lib/utils"
 import { GuestCartProvider } from "@/features/table-order/cart-store"
+import { MENU_FONT_VARS } from "@/features/table-order/fonts"
+import { cssVarsToString } from "@/features/table-order/theme"
 import { SessionGate } from "@/features/table-order/components/session-gate"
 import { TableSessionProvider } from "@/features/table-order/session-context"
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-jakarta",
-})
 
 export const metadata: Metadata = {
   title: "Menu Meja",
@@ -38,10 +32,10 @@ export default async function TableOrderLayout({
   const { tenantSlug, tableToken } = await params
 
   return (
-    <div lang="id" className={cn(jakarta.variable, "public-menu min-h-dvh w-full bg-pm-bg text-pm-ink")}>
+    <div lang="id" className="public-menu min-h-dvh w-full bg-pm-bg text-pm-ink">
       {/* Sheets and dialogs portal to <body>, outside this wrapper, so the
-          font variable is also defined at the root for them. */}
-      <style>{`:root { --font-jakarta: ${jakarta.style.fontFamily}; }`}</style>
+          font variables are defined at the root for them. */}
+      <style>{`:root{${cssVarsToString(MENU_FONT_VARS)}}`}</style>
       <TableSessionProvider tenantSlug={tenantSlug} tableToken={tableToken}>
         <GuestCartProvider tableToken={tableToken}>
           <SessionGate>{children}</SessionGate>
@@ -50,7 +44,7 @@ export default async function TableOrderLayout({
       <Toaster
         position="top-center"
         theme="light"
-        toastOptions={{ className: "public-menu", style: { fontFamily: "var(--font-jakarta)" } }}
+        toastOptions={{ className: "public-menu", style: { fontFamily: "var(--font-pm, var(--font-pm-jakarta))" } }}
         offset={{ top: "calc(64px + env(safe-area-inset-top))" }}
       />
     </div>
