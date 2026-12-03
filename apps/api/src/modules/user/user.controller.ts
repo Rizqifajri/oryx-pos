@@ -86,10 +86,13 @@ export class UserController {
   @Post(":id/resend-invite")
   @RequirePermissions("user:manage", "user:create", "user:update")
   async resendInvite(@CurrentUser() user: UserContext, @Param("id") id: string) {
-    await this.userService.resendInvite(user, id);
+    const data = await this.userService.resendInvite(user, id);
     return {
       success: true,
-      message: "Invitation email sent",
+      data,
+      message: data.emailSent
+        ? "Invitation email sent"
+        : "Invite link generated (email delivery unavailable)",
     };
   }
 

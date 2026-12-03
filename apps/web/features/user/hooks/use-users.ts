@@ -28,7 +28,7 @@ export function useCreateUser(filterTenantId?: string | null) {
       const user = getStoredUser()
       const tenantId = filterTenantId || user?.tenantId
       const body = { ...payload, password: payload.password || undefined }
-      return api.post<User>("/users", { tenantId, ...body })
+      return api.post<User & { inviteUrl?: string; emailSent?: boolean }>("/users", { tenantId, ...body })
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: userKeys.all() }),
   })
@@ -36,7 +36,8 @@ export function useCreateUser(filterTenantId?: string | null) {
 
 export function useResendInvite() {
   return useMutation({
-    mutationFn: (id: string) => api.post<{ message?: string }>(`/users/${id}/resend-invite`),
+    mutationFn: (id: string) =>
+      api.post<{ inviteUrl?: string; emailSent?: boolean }>(`/users/${id}/resend-invite`),
   })
 }
 

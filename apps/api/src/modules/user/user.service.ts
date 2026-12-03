@@ -163,18 +163,25 @@ export class UserService {
       password: hashedPassword,
     });
 
+    let inviteMeta: { inviteUrl: string; emailSent: boolean } | null = null;
     if (created) {
-      await this.sendInviteForUser(ctx, created, role);
+      inviteMeta = await this.sendInviteForUser(ctx, created, role);
     }
 
-    return created;
+    return created
+      ? {
+          ...created,
+          inviteUrl: inviteMeta?.inviteUrl,
+          emailSent: inviteMeta?.emailSent ?? false,
+        }
+      : created;
   }
 
   private async sendInviteForUser(
     ctx: UserContext,
     user: { id: string; name: string; email: string; tenantId: string | null },
     role: { name: string },
-  ) {
+  ): Promise<{ inviteUrl: string; emailSent: boolean }> {
     const rawToken = randomBytes(32).toString("base64url");
     await this.authRepo.invalidateUserTokens(user.id, "PASSWORD_RESET");
     await this.authRepo.createAuthToken({
@@ -183,6 +190,8 @@ export class UserService {
       tokenHash: hashToken(rawToken),
       expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
     });
+
+    const inviteUrl = `${this.emailService.getFrontendUrl()}/reset-password?token=${encodeURIComponent(rawToken)}&invited=true`;
 
     const [inviter, tenant] = await Promise.all([
       this.authRepo.findUserById(ctx.userId),
@@ -198,10 +207,12 @@ export class UserService {
         roleName: role.name,
         token: rawToken,
       });
+      return { inviteUrl, emailSent: true };
     } catch (err) {
       this.logger.warn(
         `Invitation email failed for ${user.email}: ${(err as Error).message}`,
       );
+      return { inviteUrl, emailSent: false };
     }
   }
 
@@ -217,7 +228,7 @@ export class UserService {
       "You can't invite a user who has more access than you",
     );
 
-    await this.sendInviteForUser(ctx, user, role);
+    return this.sendInviteForUser(ctx, user, role);
   }
 
   async updateUser(ctx: UserContext, id: string, input: UpdateUserInput) {
