@@ -170,11 +170,12 @@ export function AppSidebar() {
   const matchedHref =
     allowedGroups
       .flatMap((g) => g.items)
-      .find(
+      .filter(
         (item) =>
           pathname === item.href ||
           (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`)),
-      )?.href ?? null
+      )
+      .sort((a, b) => b.href.length - a.href.length)[0]?.href ?? null
 
   const activeHref = pendingHref ?? matchedHref
 
