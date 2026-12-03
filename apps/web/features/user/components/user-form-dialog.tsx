@@ -97,8 +97,24 @@ export function UserFormDialog({ open, onOpenChange, editTarget, filterTenantId 
       )
     } else {
       create(values as CreateUserValues, {
-        onSuccess: () => {
-          toast.success("User created and invitation email sent")
+        onSuccess: (res) => {
+          if (res.emailSent) {
+            toast.success("User created and invitation email sent")
+          } else if (res.inviteUrl) {
+            navigator.clipboard?.writeText(res.inviteUrl).catch(() => {})
+            toast.success("User created! Invite link copied to clipboard", {
+              description: "Share the activation link with this staff member.",
+              action: {
+                label: "Copy Link",
+                onClick: () => {
+                  navigator.clipboard?.writeText(res.inviteUrl!).catch(() => {})
+                },
+              },
+              duration: 10000,
+            })
+          } else {
+            toast.success("User created")
+          }
           onOpenChange(false)
         },
         onError: (err) => toast.error(err.message || "Failed to create user"),

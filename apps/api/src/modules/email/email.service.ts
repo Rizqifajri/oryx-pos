@@ -17,7 +17,11 @@ export class EmailService {
   }
 
   getFrontendUrl(): string {
-    return (env.FRONTEND_URL ?? env.CORS_ORIGIN).replace(/\/$/, "");
+    const raw =
+      env.FRONTEND_URL ??
+      env.CORS_ORIGIN.split(",")[0]?.trim() ??
+      "http://localhost:3001";
+    return raw.replace(/\/+$/, "");
   }
 
   private async sendTemplate(params: {
