@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { Db } from "@dio-sys-be/db";
+import type { tenants } from "@dio-sys-be/db/schema";
 import { AppError } from "../../common/errors/app-error";
 import { SessionEventsService } from "../../common/realtime/session-events.service";
 import { type GuestContext, signGuestToken } from "../../common/utils/guest-token";
@@ -69,13 +70,7 @@ export class PublicOrderService {
       guestToken,
       sessionId: session.id,
       table: { id: table.id, name: table.name },
-      tenant: {
-        id: tenant.id,
-        name: tenant.name,
-        slug: tenant.slug,
-        tagline: tenant.tagline,
-        isOpen: tenant.isOpen,
-      },
+      tenant: await this.publicTenant(tenant),
     };
   }
 
@@ -133,13 +128,7 @@ export class PublicOrderService {
         mergedIntoSessionId: session.mergedIntoSessionId,
       },
       table: table && { id: table.id, name: table.name },
-      tenant: tenant && {
-        id: tenant.id,
-        name: tenant.name,
-        slug: tenant.slug,
-        tagline: tenant.tagline,
-        isOpen: tenant.isOpen,
-      },
+      tenant: tenant && (await this.publicTenant(tenant)),
       orders: orders.map(({ tenantId: _t, tableId: _tb, transactionId, ...order }) => ({
         ...order,
         isPaid: !!transactionId,
@@ -461,13 +450,23 @@ export class PublicOrderService {
       }),
       sessionId: session.id,
       table: { id: table.id, name: table.name },
-      tenant: {
-        id: tenant.id,
-        name: tenant.name,
-        slug: tenant.slug,
-        tagline: tenant.tagline,
-        isOpen: tenant.isOpen,
-      },
+      tenant: await this.publicTenant(tenant),
+    };
+  }
+
+  /** What guests see of the restaurant, with the master's design for a branch to inherit. */
+  private async publicTenant(tenant: typeof tenants.$inferSelect) {
+    const parent = tenant.parentTenantId
+      ? await this.tenantRepo.findTenantById(tenant.parentTenantId)
+      : null;
+    return {
+      id: tenant.id,
+      name: tenant.name,
+      slug: tenant.slug,
+      tagline: tenant.tagline,
+      isOpen: tenant.isOpen,
+      menuTheme: tenant.menuTheme,
+      parentMenuTheme: parent?.menuTheme ?? null,
     };
   }
 

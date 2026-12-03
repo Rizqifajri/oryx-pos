@@ -5,12 +5,61 @@ export const createTenantSchema = z.object({
   slug: z.string().min(2).max(100).trim().optional(),
 });
 
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Colors must be #RRGGBB");
+const colorKeys = [
+  "bg", "surface", "surfaceMuted", "ink", "onInk", "muted", "subtle",
+  "line", "pillBg", "pillFg", "accent", "success", "best",
+] as const;
+
+// Strict + hex-only because the web client writes these values into a <style> tag.
+export const menuThemeSchema = z
+  .object({
+    logoUrl: z.string().min(1).max(2048).optional(),
+    banners: z
+      .array(
+        z
+          .object({
+            imageUrl: z.string().min(1).max(2048),
+            menuId: z.string().uuid().optional(),
+            // http(s) only: this becomes an <a href> on the public menu.
+            url: z.string().url().max(2048).regex(/^https?:\/\//i, "Link must start with http:// or https://").optional(),
+          })
+          .strict()
+          .refine((b) => !(b.menuId && b.url), "A banner links to a menu item or a URL, not both"),
+      )
+      .max(6)
+      .optional(),
+    colors: z
+      .object(Object.fromEntries(colorKeys.map((k) => [k, hex.optional()])) as Record<
+        (typeof colorKeys)[number],
+        z.ZodOptional<typeof hex>
+      >)
+      .strict()
+      .optional(),
+    font: z.enum(["jakarta", "inter", "poppins", "playfair"]).optional(),
+    radius: z.enum(["sharp", "default", "round"]).optional(),
+    layout: z
+      .object({
+        showCover: z.boolean().optional(),
+        showRestaurantCard: z.boolean().optional(),
+        showSearch: z.boolean().optional(),
+        showCategoryRail: z.boolean().optional(),
+        showBadges: z.boolean().optional(),
+        cardStyle: z.enum(["grid", "list"]).optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
 export const updateTenantSchema = z.object({
   name: z.string().min(2).max(100).trim().optional(),
   slug: z.string().min(2).max(100).trim().optional(),
   // Public table menu: subtitle, and whether guests can place orders.
   tagline: z.string().max(120).trim().nullable().optional(),
   isOpen: z.boolean().optional(),
+  // Public table menu design; null resets to the master's / default design.
+  menuTheme: menuThemeSchema.nullable().optional(),
   // Business profile captured at registration.
   address: z.string().max(255).trim().nullable().optional(),
   businessType: z.string().max(50).trim().nullable().optional(),

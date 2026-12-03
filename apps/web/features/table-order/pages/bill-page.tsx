@@ -34,7 +34,7 @@ export function BillPage() {
         {isLoading || !view ? (
           <div className="space-y-3" aria-busy="true">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-24 animate-pulse rounded-[14px] bg-pm-surface" />
+              <div key={i} className="h-24 animate-pulse rounded-pm-lg bg-pm-surface" />
             ))}
           </div>
         ) : view.bill.status === "paid" ? (
@@ -62,7 +62,7 @@ function OpenBill({ view }: { view: SessionView }) {
         <p className="mt-1.5 text-[13px] text-pm-muted">Pesanan yang dikirim dari meja ini akan muncul di sini.</p>
         <Link
           href={basePath}
-          className="mt-6 inline-flex h-11 items-center rounded-full bg-pm-ink px-5 text-[13px] font-bold text-white"
+          className="mt-6 inline-flex h-11 items-center rounded-full bg-pm-ink px-5 text-[13px] font-bold text-pm-on-ink"
         >
           Lihat menu
         </Link>
@@ -104,7 +104,7 @@ function RoundCard({ order, index, canCancel }: { order: SessionOrder; index: nu
   const cancelled = order.status === "CANCELED"
 
   return (
-    <article className={cn("rounded-[14px] bg-pm-surface p-3 shadow-pm-card", cancelled && "opacity-60")}>
+    <article className={cn("rounded-pm-lg bg-pm-surface p-3 shadow-pm-card", cancelled && "opacity-60")}>
       <header className="flex items-center gap-2">
         <h2 className="text-[14px] font-bold">Pesanan ke-{index}</h2>
         <span className="text-[11px] text-pm-muted tabular-nums">
@@ -167,7 +167,7 @@ function RoundCard({ order, index, canCancel }: { order: SessionOrder; index: nu
 
 function Charges({ bill }: { bill: Bill }) {
   return (
-    <section aria-label="Rincian tagihan" className="space-y-1.5 rounded-[14px] bg-pm-surface p-3 text-[13px] shadow-pm-card">
+    <section aria-label="Rincian tagihan" className="space-y-1.5 rounded-pm-lg bg-pm-surface p-3 text-[13px] shadow-pm-card">
       <Row label="Subtotal" value={formatRupiah(bill.subtotal)} />
       <Row label="Pajak Restoran (10%)" value={formatRupiah(bill.taxAmount)} muted />
       <Row label="Service Charge (5%)" value={formatRupiah(bill.serviceAmount)} muted />
@@ -346,7 +346,7 @@ function Receipt({ view }: { view: SessionView }) {
 
   return (
     <>
-      <section className="rounded-[14px] bg-pm-surface p-5 text-center shadow-pm-card">
+      <section className="rounded-pm-lg bg-pm-surface p-5 text-center shadow-pm-card">
         <CircleCheck className="mx-auto size-10 text-pm-success" strokeWidth={1.5} aria-hidden />
         <h2 className="mt-2 text-[18px] font-bold">Pembayaran berhasil</h2>
         <p className="mt-1 text-[13px] text-pm-muted">
@@ -359,7 +359,7 @@ function Receipt({ view }: { view: SessionView }) {
         </p>
       </section>
 
-      <section aria-label="Struk" className="rounded-[14px] bg-pm-surface p-3 text-[13px] shadow-pm-card">
+      <section aria-label="Struk" className="rounded-pm-lg bg-pm-surface p-3 text-[13px] shadow-pm-card">
         <p className="text-[12px] text-pm-muted">
           Pesanan {paidOrders.map((o) => orderRef(o.id)).join(", ")}
         </p>
@@ -414,7 +414,7 @@ function Receipt({ view }: { view: SessionView }) {
 
 function PanelShell({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
-    <section role="status" className="rounded-[14px] bg-pm-surface p-4 text-[13px] leading-[19px] text-pm-muted shadow-pm-card">
+    <section role="status" className="rounded-pm-lg bg-pm-surface p-4 text-[13px] leading-[19px] text-pm-muted shadow-pm-card">
       <h2 className="mb-1 flex items-center gap-2 text-[15px] font-bold text-pm-ink">
         {icon}
         {title}
@@ -429,7 +429,7 @@ function PrimaryButton({ className, ...props }: React.ButtonHTMLAttributes<HTMLB
     <button
       type="button"
       className={cn(
-        "inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-pm-ink px-5 text-[14px] font-bold text-white tabular-nums disabled:opacity-50",
+        "inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-pm-ink px-5 text-[14px] font-bold text-pm-on-ink tabular-nums disabled:opacity-50",
         className,
       )}
       {...props}

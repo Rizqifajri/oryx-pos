@@ -25,7 +25,7 @@ export function ItemDetailSheet({
     <Sheet open={!!item} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="public-menu mx-auto max-h-[92dvh] gap-0 overflow-y-auto rounded-t-[20px] border-pm-line bg-pm-surface p-0 sm:bottom-6 sm:max-w-[520px] sm:rounded-[20px]"
+        className="public-menu mx-auto max-h-[92dvh] gap-0 overflow-y-auto rounded-t-pm-xl border-pm-line bg-pm-surface p-0 sm:bottom-6 sm:max-w-[520px] sm:rounded-pm-xl"
       >
         {/* Keyed so quantity/note reset for each item. */}
         {item && <ItemDetailBody key={item.id} item={item} canOrder={canOrder} onDone={() => onOpenChange(false)} />}
@@ -86,7 +86,7 @@ function ItemDetailBody({
             rows={2}
             disabled={soldOut || !canOrder}
             placeholder="Contoh: tidak pedas, tanpa bawang"
-            className="mt-1.5 w-full resize-none rounded-[12px] bg-pm-surface-muted px-3 py-2 text-[13px] leading-[18px] outline-none placeholder:text-pm-subtle"
+            className="mt-1.5 w-full resize-none rounded-pm-md bg-pm-surface-muted px-3 py-2 text-[13px] leading-[18px] outline-none placeholder:text-pm-subtle"
           />
           <span className="mt-1 block text-[11px] leading-[15px] text-pm-muted">
             Berlaku untuk semua porsi yang ditambahkan. Perlu catatan berbeda? Tambahkan lagi secara terpisah.
@@ -110,7 +110,7 @@ function ItemDetailBody({
             add(item, quantity, note)
             onDone()
           }}
-          className="h-11 flex-1 rounded-full bg-pm-ink px-4 text-[13px] leading-[16px] font-bold text-white tabular-nums disabled:bg-pm-surface-muted disabled:text-pm-subtle"
+          className="h-11 flex-1 rounded-full bg-pm-ink px-4 text-[13px] leading-[16px] font-bold text-pm-on-ink tabular-nums disabled:bg-pm-surface-muted disabled:text-pm-subtle"
         >
           {soldOut
             ? "Habis"

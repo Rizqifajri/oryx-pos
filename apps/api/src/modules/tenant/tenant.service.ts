@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { Db } from "@dio-sys-be/db";
 import { AppError } from "../../common/errors/app-error";
+import { toImageKey } from "../../common/lib/r2";
 import { SessionEventsService } from "../../common/realtime/session-events.service";
 import type { UserContext } from "../../common/types/user-context";
 import { assertGlobalScope } from "../../common/utils/assert-permission";
@@ -8,6 +9,7 @@ import { findFreeSlug, generateSlug } from "../../common/utils/slug";
 import { DRIZZLE } from "../../database/database.module";
 import { RoleRepository } from "../role/role.repository";
 import { TenantRepository } from "./tenant.repository";
+import type { MenuTheme } from "@dio-sys-be/db/schema";
 import type { CreateTenantInput, UpdateTenantInput } from "./tenant.schema";
 
 @Injectable()
@@ -60,7 +62,11 @@ export class TenantService {
     if (!tenant) {
       throw new AppError("Tenant not found", 404);
     }
-    return tenant;
+    // A branch's menu design inherits the master's; the editor previews both.
+    const parent = tenant.parentTenantId
+      ? await this.tenantRepo.findTenantById(tenant.parentTenantId)
+      : null;
+    return { ...tenant, parentMenuTheme: parent?.menuTheme ?? null };
   }
 
   async createTenant(ctx: UserContext, input: CreateTenantInput) {
@@ -102,6 +108,10 @@ export class TenantService {
       }
     }
 
+    if (input.menuTheme) {
+      input = { ...input, menuTheme: this.toStoredTheme(id, input.menuTheme) };
+    }
+
     const updated = await this.tenantRepo.updateTenant(id, input);
     // Open guest menus pick up the new name/tagline/"accepting orders" flag.
     this.events.notifyTenant(id, "tenant.updated");
@@ -127,9 +137,41 @@ export class TenantService {
       }
     }
 
+    if (input.menuTheme) {
+      input = { ...input, menuTheme: this.toStoredTheme(ctx.tenantId, input.menuTheme) };
+    }
+
     const updated = await this.tenantRepo.updateTenant(ctx.tenantId, input);
     this.events.notifyTenant(ctx.tenantId, "tenant.updated");
+    // Branches inherit the master's menu design, so their open menus refresh too.
+    if (input.menuTheme !== undefined && !tenant.parentTenantId) {
+      for (const branch of await this.tenantRepo.findBranches(ctx.tenantId)) {
+        this.events.notifyTenant(branch.id, "tenant.updated");
+      }
+    }
     return updated;
+  }
+
+  /**
+   * The client sends back the presigned URLs it was shown; store bare R2 keys,
+   * and only keys under this tenant's branding folder so a theme can't point
+   * at another tenant's objects.
+   */
+  private toStoredTheme(tenantId: string, theme: MenuTheme): MenuTheme {
+    const { logoUrl, banners, ...rest } = theme;
+    const own = (value?: string) => {
+      const key = toImageKey(value);
+      return key?.startsWith(`branding/${tenantId}/`) ? key : undefined;
+    };
+    return {
+      ...rest,
+      ...(own(logoUrl) && { logoUrl: own(logoUrl) }),
+      ...(banners && {
+        banners: banners
+          .map((b) => ({ ...b, imageUrl: own(b.imageUrl) }))
+          .filter((b): b is typeof b & { imageUrl: string } => !!b.imageUrl),
+      }),
+    };
   }
 
   async deleteTenant(ctx: UserContext, id: string) {

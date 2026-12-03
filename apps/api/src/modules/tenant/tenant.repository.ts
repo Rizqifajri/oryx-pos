@@ -12,6 +12,7 @@ import {
   userBranchAccess,
   users,
 } from "@dio-sys-be/db/schema";
+import type { MenuTheme } from "@dio-sys-be/db/schema";
 import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { DRIZZLE } from "../../database/database.module";
 
@@ -271,6 +272,7 @@ export class TenantRepository {
       slug?: string;
       tagline?: string | null;
       isOpen?: boolean;
+      menuTheme?: MenuTheme | null;
       address?: string | null;
       businessType?: string | null;
       country?: string | null;

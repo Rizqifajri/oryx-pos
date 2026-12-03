@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { Clock, ReceiptText, RefreshCw } from "lucide-react"
-import { useMenu, useSessionView } from "../hooks"
+import { useLiveTable, useLiveTenant, useMenu, useMenuTheme, useSessionView } from "../hooks"
+import { resolveLayout } from "../theme"
 import { useGuest } from "../session-context"
 import type { MenuItem } from "../types"
 import { CartBar, TAB_AND_CART_SPACE } from "../components/bottom-bars"
@@ -21,6 +22,7 @@ import {
 } from "../components/menu-browse"
 import { MenuItemCard, MenuItemCardSkeleton } from "../components/menu-item-card"
 import { MenuHeader, RestaurantCard } from "../components/menu-header"
+import { BannerSlider } from "../components/banner-slider"
 import { categoryIcon, PopularIcon } from "../components/primitives"
 import { cn } from "@/lib/utils"
 
@@ -42,9 +44,14 @@ const prefersReducedMotion = () =>
 
 /** Buku Menu — the scanned-QR landing page. */
 export function MenuPage() {
-  const { guest, basePath } = useGuest()
+  const { basePath } = useGuest()
   const { data: menu, isLoading, isError, refetch } = useMenu()
   const { data: view } = useSessionView()
+  const tenant = useLiveTenant()
+  const table = useLiveTable()
+  const theme = useMenuTheme()
+  const layout = resolveLayout(theme)
+  const itemGrid = layout.cardStyle === "list" ? "grid gap-3 lg:grid-cols-2" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
 
   const [query, setQuery] = useState("")
   const q = useDebounced(query.trim().toLowerCase(), 250)
@@ -54,7 +61,7 @@ export function MenuPage() {
   const [activeId, setActiveId] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
-  const tenantOpen = view?.tenant?.isOpen ?? guest.tenant.isOpen
+  const tenantOpen = tenant.isOpen
   const sessionStatus = view?.session.status ?? "open"
   const canOrder = tenantOpen && sessionStatus === "open"
 
@@ -138,13 +145,19 @@ export function MenuPage() {
   return (
     <>
       <MenuHeader
+        tenant={tenant}
+        table={table}
+        logoUrl={theme.logoUrl}
         onCallWaiter={() => setSheet("help")}
-        onSearch={focusSearch}
+        onSearch={layout.showSearch ? focusSearch : undefined}
         onProfile={() => setSheet("guest")}
       />
 
       <main className={cn("mx-auto max-w-[1120px] space-y-3 px-3 pt-1 sm:px-4", TAB_AND_CART_SPACE)}>
-        <RestaurantCard />
+        {layout.showCover && theme.banners && (
+          <BannerSlider banners={theme.banners} items={menu?.items} onOpenItem={setDetail} />
+        )}
+        {layout.showRestaurantCard && <RestaurantCard tenant={tenant} table={table} logoUrl={theme.logoUrl} />}
 
         {!tenantOpen && (
           <Banner icon={<Clock className="size-4" aria-hidden />}>
@@ -160,7 +173,7 @@ export function MenuPage() {
           </Banner>
         )}
         {view?.orders?.some((o) => o.status === "COMPLETED") && (
-          <div role="status" className="flex items-center justify-between gap-2 rounded-[12px] bg-primary/10 px-3 py-2.5 text-[12px] leading-[17px] text-primary border border-primary/20">
+          <div role="status" className="flex items-center justify-between gap-2 rounded-pm-md bg-primary/10 px-3 py-2.5 text-[12px] leading-[17px] text-primary border border-primary/20">
             <span className="flex items-center gap-2">
               <span className="text-base">😋</span>
               <span>Makanan sudah disajikan? Berikan ulasan rasa hidangan Anda.</span>
@@ -171,33 +184,35 @@ export function MenuPage() {
           </div>
         )}
 
-        <MenuSearch
-          ref={searchRef}
-          value={query}
-          onChange={setQuery}
-          onFilter={() => setSheet("filter")}
-          filterActive={filterActive}
-        />
+        {layout.showSearch && (
+          <MenuSearch
+            ref={searchRef}
+            value={query}
+            onChange={setQuery}
+            onFilter={() => setSheet("filter")}
+            filterActive={filterActive}
+          />
+        )}
 
         {isError ? (
-          <div className="rounded-[14px] bg-pm-surface p-6 text-center shadow-pm-card">
+          <div className="rounded-pm-lg bg-pm-surface p-6 text-center shadow-pm-card">
             <p className="text-[13px] text-pm-muted">Menu gagal dimuat.</p>
             <button
               type="button"
               onClick={() => void refetch()}
-              className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-pm-ink px-4 text-[12px] font-bold text-white"
+              className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-pm-ink px-4 text-[12px] font-bold text-pm-on-ink"
             >
               <RefreshCw className="size-3.5" aria-hidden /> Coba lagi
             </button>
           </div>
         ) : (
           <div className="flex gap-3 lg:gap-4">
-            {!q && (
+            {!q && layout.showCategoryRail && (
               <div className="w-12 shrink-0 sm:w-14 lg:w-[180px]">
                 {isLoading ? (
                   <div className="space-y-1.5">
                     {Array.from({ length: 5 }).map((_, i) => (
-                      <div key={i} className="h-12 animate-pulse rounded-[8px] bg-pm-surface" />
+                      <div key={i} className="h-12 animate-pulse rounded-pm-sm bg-pm-surface" />
                     ))}
                   </div>
                 ) : (
@@ -208,7 +223,7 @@ export function MenuPage() {
 
             <div className="min-w-0 flex-1 space-y-6">
               {isLoading && (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className={itemGrid}>
                   {Array.from({ length: 4 }).map((_, i) => (
                     <MenuItemCardSkeleton key={i} />
                   ))}
@@ -239,27 +254,34 @@ export function MenuPage() {
                   />
                   {section.items.length === 0 ? (
                     q ? (
-                      <div className="rounded-[14px] bg-pm-surface p-6 text-center shadow-pm-card">
+                      <div className="rounded-pm-lg bg-pm-surface p-6 text-center shadow-pm-card">
                         <p className="text-[13px] leading-[19px] text-pm-muted">
                           Menu “{q}” tidak ditemukan. Coba kata lain atau lihat kategori.
                         </p>
                         <button
                           type="button"
                           onClick={() => setQuery("")}
-                          className="mt-3 h-10 rounded-full bg-pm-ink px-4 text-[12px] font-bold text-white"
+                          className="mt-3 h-10 rounded-full bg-pm-ink px-4 text-[12px] font-bold text-pm-on-ink"
                         >
                           Hapus pencarian
                         </button>
                       </div>
                     ) : (
-                      <p className="rounded-[14px] bg-pm-surface p-4 text-[13px] text-pm-muted">
+                      <p className="rounded-pm-lg bg-pm-surface p-4 text-[13px] text-pm-muted">
                         Belum ada menu di kategori ini.
                       </p>
                     )
                   ) : (
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className={itemGrid}>
                       {section.items.map((item) => (
-                        <MenuItemCard key={item.id} item={item} canOrder={canOrder} onOpen={setDetail} />
+                        <MenuItemCard
+                          key={item.id}
+                          item={item}
+                          canOrder={canOrder}
+                          onOpen={setDetail}
+                          variant={layout.cardStyle}
+                          showBadge={layout.showBadges}
+                        />
                       ))}
                     </div>
                   )}
@@ -286,7 +308,7 @@ export function MenuPage() {
 
 export function Banner({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div role="status" className="flex items-start gap-2 rounded-[12px] bg-pm-amber-bg px-3 py-2.5 text-[12px] leading-[17px] text-pm-amber-fg">
+    <div role="status" className="flex items-start gap-2 rounded-pm-md bg-pm-amber-bg px-3 py-2.5 text-[12px] leading-[17px] text-pm-amber-fg">
       <span className="mt-px shrink-0">{icon}</span>
       <p>{children}</p>
     </div>

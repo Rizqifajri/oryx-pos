@@ -462,3 +462,21 @@ export const formatRupiah = (n: number) =>
 7. Cart page + submit order + order status.
 8. Tagihan Meja, Bantuan / call waiter.
 9. A11y + reduced-motion pass, test at 360px, 390px, 768px, 1024px, 1440px.
+---
+
+## 13. Per-tenant / per-branch theming
+
+Owners edit the design at **Dashboard → Guest Menu Design** (`/menu-design`, needs `tenant:manage-own`). It edits the tenant or branch the user is currently switched into, and a live preview built from the real menu components shows each change.
+
+| What | Stored in `tenants.menu_theme` (JSONB) | Applied as |
+|---|---|---|
+| Logo | `logoUrl` (R2 key under `branding/<tenantId>/`, signed on read) | Header/restaurant-card logo (replaces the cloche icon) |
+| Banners | `banners: [{ imageUrl, menuId? \| url? }]`, max 6, 3:1 | Above the restaurant card (`BannerSlider`). One banner is a static cover; two or more become a scroll-snap slider that advances every 5s, stops once the guest touches it, and doesn't auto-advance with reduced motion. `menuId` opens that item's detail sheet; `url` (http/https only) opens in a new tab |
+| Colors | `colors.{bg, surface, surfaceMuted, ink, onInk, muted, subtle, line, pillBg, pillFg, accent, success, best}`, `#RRGGBB` only | `--color-pm-*` variables (§4) |
+| Font | `font`: `jakarta` · `inter` · `poppins` · `playfair` | `--font-pm` |
+| Corners | `radius`: `sharp` · `default` · `round` | `--radius-pm-sm/md/lg/xl` |
+| Layout | `layout.{showCover (banners), showRestaurantCard, showSearch, showCategoryRail, showBadges}`, `layout.cardStyle`: `grid` · `list` | Read in `menu-page.tsx` / `MenuItemCard` |
+
+- **Inheritance:** a branch's unset fields come from its master's theme (`colors` and `layout` merge field by field), and after that from the defaults in `globals.css`. `banners` is inherited as a whole list. A master banner's `menuId` doesn't match the branch's copied menu items, so on the branch that banner still shows but doesn't open an item. Saving the master's theme refreshes the guest menus that are open at its branches.
+- **Mechanism:** `features/table-order/theme.ts` turns the merged theme into CSS variables. `GuestThemeStyle` (in `session-gate.tsx`) writes them to `:root` so portaled sheets pick them up too. Components use only `pm-*` tokens (`bg-pm-ink`, `text-pm-on-ink`, `rounded-pm-md`…). Never hard-code a brand hex or px radius in `features/table-order`.
+- **Safety:** the API validates the theme with a strict zod schema (hex colors and enums only). The client checks colors again before writing them to the `<style>` tag.

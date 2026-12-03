@@ -1055,9 +1055,23 @@ const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
   },
   "PATCH /api/v1/tenants/me": {
     summary: "Update current tenant",
-    description: "Updates the caller's own tenant settings (including `isOpen` for QR ordering). Requires `tenant:manage-own`.",
+    description: "Updates the caller's own tenant settings (including `isOpen` for QR ordering and `menuTheme`, the public menu design; unset theme fields inherit the master tenant's). Requires `tenant:manage-own`.",
     body: updateTenantSchema,
-    requestExample: { isOpen: true, tagline: "Freshly brewed daily" },
+    requestExample: {
+      isOpen: true,
+      tagline: "Freshly brewed daily",
+      menuTheme: {
+        logoUrl: "branding/<tenant-id>/<uuid>.png",
+        banners: [
+          { imageUrl: "branding/<tenant-id>/<uuid>.jpg", menuId: SAMPLE_UUID },
+          { imageUrl: "branding/<tenant-id>/<uuid>.jpg", url: "https://instagram.com/kopinusantara" },
+        ],
+        colors: { ink: "#1F3A2E", accent: "#C08A2E" },
+        font: "inter",
+        radius: "round",
+        layout: { showCategoryRail: false, cardStyle: "list" },
+      },
+    },
     responseExample: { success: true, data: { id: SAMPLE_UUID_2, isOpen: true, tagline: "Freshly brewed daily" } },
   },
   "DELETE /api/v1/tenants/me": {
@@ -1263,6 +1277,20 @@ const ENDPOINT_DOCS: Record<string, EndpointDoc> = {
     description:
       "Requests a presigned R2 PUT URL for the signed-in user's profile photo (max 5 MB, JPEG/PNG/WebP/GIF). Available to any signed-in user.",
     requestExample: { contentType: "image/jpeg", size: 150000 },
+    responseStatus: 201,
+    responseExample: {
+      success: true,
+      data: {
+        uploadUrl: "https://account.r2.cloudflarestorage.com/...",
+        imageUrl: "https://account.r2.cloudflarestorage.com/...",
+      },
+    },
+  },
+  "POST /api/v1/uploads/branding": {
+    summary: "Upload public menu logo / banner",
+    description:
+      "Requests a presigned R2 PUT URL for the current tenant's menu logo or banner image (max 5 MB, JPEG/PNG/WebP/GIF). Requires `tenant:manage-own`.",
+    requestExample: { contentType: "image/png", size: 80000 },
     responseStatus: 201,
     responseExample: {
       success: true,

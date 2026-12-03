@@ -7,6 +7,7 @@ import gsap from "gsap"
 import type { LucideIcon } from "lucide-react"
 import {
   BookOpen,
+  Palette,
   CalendarCheck,
   ChefHat,
   Clock,
@@ -87,6 +88,7 @@ const navGroups: NavGroup[] = [
       { title: "Kitchen TV", href: "/kitchen", icon: ChefHat, permissions: [PERMISSIONS.ORDER_LIST] },
       { title: "Payments", href: "/payments", icon: Wallet, permissions: [PERMISSIONS.TRANSACTION_LIST] },
       { title: "Products", href: "/menu", icon: BookOpen, permissions: [PERMISSIONS.MENU_LIST] },
+      { title: "Guest Menu Design", href: "/menu-design", icon: Palette, permissions: [PERMISSIONS.TENANT_MANAGE_OWN] },
       { title: "Inventory", href: "/inventory", icon: Package, permissions: [PERMISSIONS.MENU_LIST] },
       { title: "Feedbacks", href: "/feedbacks", icon: MessageSquareHeart },
     ],

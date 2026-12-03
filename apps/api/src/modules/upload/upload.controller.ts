@@ -56,6 +56,24 @@ export class UploadController {
     return { success: true, data };
   }
 
+  @Post("branding")
+  @RequirePermissions("tenant:manage-own")
+  async createBrandingUpload(
+    @CurrentUser() user: UserContext,
+    @Body() body: unknown,
+  ) {
+    const parsed = presignSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new AppError("contentType and size are required", 400);
+    }
+
+    const data = await this.uploadService.createBrandingUpload(
+      user,
+      parsed.data,
+    );
+    return { success: true, data };
+  }
+
   @Post("attendance-selfie")
   @RequirePermissions("attendance:clock")
   async createAttendanceSelfieUpload(

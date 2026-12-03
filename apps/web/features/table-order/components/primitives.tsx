@@ -33,7 +33,7 @@ export function IconButton({
       aria-label={label}
       className={cn("relative grid size-8 shrink-0 place-items-center rounded-full", className, {
         "bg-pm-surface-muted text-pm-ink": variant === "muted",
-        "bg-pm-ink text-white": variant === "ink",
+        "bg-pm-ink text-pm-on-ink": variant === "ink",
       })}
       {...props}
     >
@@ -62,7 +62,7 @@ export function Stepper({
   return (
     <div
       className={cn(
-        "inline-flex items-center rounded-full bg-pm-ink text-white",
+        "inline-flex items-center rounded-full bg-pm-ink text-pm-on-ink",
         size === "md" ? "h-8" : "h-11",
       )}
     >
@@ -109,7 +109,7 @@ export function ImageBadge({ badge, soldOut }: { badge: MenuBadge | null; soldOu
   return (
     <span
       className={cn(
-        "absolute top-2 left-2 rounded-full bg-white/85 px-2 py-1 text-[10px] leading-[12px] font-semibold backdrop-blur-sm",
+        "absolute top-2 left-2 rounded-full bg-pm-surface/85 px-2 py-1 text-[10px] leading-[12px] font-semibold backdrop-blur-sm",
         soldOut
           ? "text-pm-danger"
           : badge === "best_seller"

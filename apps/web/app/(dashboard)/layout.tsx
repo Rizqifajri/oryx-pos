@@ -10,7 +10,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <TooltipProvider>
       <SidebarProvider>
         <AppSidebar />
-        <SidebarInset className="min-h-svh min-w-0 overflow-x-hidden bg-[#EFF5F7]">
+        <SidebarInset className="min-h-svh min-w-0 overflow-x-clip bg-[#EFF5F7]">
           <DashboardHeader />
           <DashboardTransition>{children}</DashboardTransition>
         </SidebarInset>

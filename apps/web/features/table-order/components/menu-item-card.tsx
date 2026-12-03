@@ -15,21 +15,36 @@ export function MenuItemCard({
   item,
   canOrder,
   onOpen,
+  variant = "grid",
+  showBadge = true,
 }: {
   item: MenuItem
   canOrder: boolean
   onOpen: (item: MenuItem) => void
+  /** "list": compact row with the image on the left (tenant menu theme). */
+  variant?: "grid" | "list"
+  showBadge?: boolean
 }) {
   const { add, decrementItem, quantityOf } = useGuestCart()
   const quantity = quantityOf(item.id)
   const soldOut = !item.isAvailable
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-[14px] bg-pm-surface shadow-pm-card">
+    <article
+      className={cn(
+        "flex overflow-hidden rounded-pm-lg bg-pm-surface shadow-pm-card",
+        variant === "list" ? "flex-row" : "flex-col",
+      )}
+    >
       <button
         type="button"
         onClick={() => onOpen(item)}
-        className="relative block aspect-[4/3] max-h-[320px] w-full overflow-hidden bg-pm-surface-muted text-left sm:aspect-[16/10]"
+        className={cn(
+          "relative block shrink-0 overflow-hidden bg-pm-surface-muted text-left",
+          variant === "list"
+            ? "w-28 self-stretch sm:w-32"
+            : "aspect-[4/3] max-h-[320px] w-full sm:aspect-[16/10]",
+        )}
         aria-label={`Detail ${item.name}`}
       >
         {item.imageUrl ? (
@@ -45,10 +60,10 @@ export function MenuItemCard({
             <ImageIcon className="size-6" strokeWidth={1.5} aria-hidden />
           </span>
         )}
-        <ImageBadge badge={item.badge} soldOut={soldOut} />
+        <ImageBadge badge={showBadge ? item.badge : null} soldOut={soldOut} />
       </button>
 
-      <div className="flex flex-1 flex-col p-3">
+      <div className="flex min-w-0 flex-1 flex-col p-3">
         <button type="button" onClick={() => onOpen(item)} className="text-left">
           <h3 className="line-clamp-1 text-[15px] leading-[20px] font-bold sm:text-[16px] sm:leading-[22px]">
             {item.name}
@@ -80,7 +95,7 @@ export function MenuItemCard({
               type="button"
               disabled={!canOrder}
               onClick={() => add(item)}
-              className="inline-flex h-8 items-center gap-1 rounded-full bg-pm-ink px-3 text-[12px] leading-[16px] font-bold text-white disabled:bg-pm-surface-muted disabled:text-pm-subtle"
+              className="inline-flex h-8 items-center gap-1 rounded-full bg-pm-ink px-3 text-[12px] leading-[16px] font-bold text-pm-on-ink disabled:bg-pm-surface-muted disabled:text-pm-subtle"
             >
               <Plus className="size-[14px]" strokeWidth={2.25} aria-hidden />
               Tambah
@@ -94,7 +109,7 @@ export function MenuItemCard({
 
 export function MenuItemCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-[14px] bg-pm-surface shadow-pm-card">
+    <div className="overflow-hidden rounded-pm-lg bg-pm-surface shadow-pm-card">
       <div className="aspect-[4/3] animate-pulse bg-pm-surface-muted sm:aspect-[16/10]" />
       <div className="space-y-2 p-3">
         <div className="h-4 w-2/3 animate-pulse rounded bg-pm-surface-muted" />

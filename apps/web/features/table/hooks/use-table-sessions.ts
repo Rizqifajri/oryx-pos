@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api, type ApiError } from "@/lib/api"
 import { useMe } from "@/features/auth/hooks/use-me"
 import type { SplitPayload } from "@/lib/split-bill"
+import type { MenuTheme } from "@/features/table-order/types"
 import type {
   ActiveTableSession,
   ServiceRequest,
@@ -100,7 +101,18 @@ export function useHandleServiceRequest() {
   })
 }
 
-type MyTenant = { id: string; name: string; tagline: string | null; isOpen: boolean }
+export type MyTenant = {
+  id: string
+  name: string
+  slug: string
+  tagline: string | null
+  isOpen: boolean
+  /** Set when the current tenant is a branch. */
+  parentTenantId: string | null
+  menuTheme: MenuTheme | null
+  /** The master's design, which a branch inherits (null for a master). */
+  parentMenuTheme: MenuTheme | null
+}
 
 /** The signed-in tenant user's own restaurant (not available to GLOBAL users). */
 export function useMyTenant() {
@@ -114,7 +126,7 @@ export function useMyTenant() {
 
 export function useUpdateMyTenant() {
   const qc = useQueryClient()
-  return useMutation<MyTenant, ApiError, Partial<Pick<MyTenant, "isOpen" | "tagline">>>({
+  return useMutation<MyTenant, ApiError, Partial<Pick<MyTenant, "isOpen" | "tagline" | "menuTheme">>>({
     mutationFn: (input) => api.patch<MyTenant>("/tenants/me", input),
     onSuccess: (data) => qc.setQueryData(tableSessionKeys.myTenant, data),
   })
