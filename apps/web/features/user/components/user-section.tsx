@@ -194,7 +194,23 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
                             disabled={isResending}
                             onClick={() =>
                               resendInvite(user.id, {
-                                onSuccess: () => toast.success(`Invitation resent to ${user.email}`),
+                                onSuccess: (res) => {
+                                  if (res.emailSent) {
+                                    toast.success(`Invitation resent to ${user.email}`)
+                                  } else if (res.inviteUrl) {
+                                    navigator.clipboard?.writeText(res.inviteUrl).catch(() => {})
+                                    toast.success("Invite link copied to clipboard", {
+                                      description: "Share this activation link with the staff member.",
+                                      action: {
+                                        label: "Copy Link",
+                                        onClick: () => {
+                                          navigator.clipboard?.writeText(res.inviteUrl!).catch(() => {})
+                                        },
+                                      },
+                                      duration: 10000,
+                                    })
+                                  }
+                                },
                                 onError: (err) => toast.error(err.message || "Failed to resend invite"),
                               })
                             }
