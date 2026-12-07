@@ -1,8 +1,10 @@
-import { Body, Controller, Post } from "@nestjs/common";
+import { Body, Controller, Post, UseGuards } from "@nestjs/common";
 import { z } from "zod";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { RequirePermissions } from "../../common/decorators/require-permissions.decorator";
 import { AppError } from "../../common/errors/app-error";
+import { RequireFeature } from "../../common/decorators/require-feature.decorator";
+import { GlobalScopeGuard } from "../../common/guards/global-scope.guard";
 import type { UserContext } from "../../common/types/user-context";
 import { UploadService } from "./upload.service";
 
@@ -58,6 +60,7 @@ export class UploadController {
 
   @Post("branding")
   @RequirePermissions("tenant:manage-own")
+  @RequireFeature("menu_design")
   async createBrandingUpload(
     @CurrentUser() user: UserContext,
     @Body() body: unknown,
@@ -71,6 +74,18 @@ export class UploadController {
       user,
       parsed.data,
     );
+    return { success: true, data };
+  }
+
+  @Post("invoice")
+  @UseGuards(GlobalScopeGuard)
+  async createInvoiceUpload(@Body() body: unknown) {
+    const parsed = presignSchema.extend({ tenantId: z.string().uuid() }).safeParse(body);
+    if (!parsed.success) {
+      throw new AppError("tenantId, contentType and size are required", 400);
+    }
+    const { tenantId, ...input } = parsed.data;
+    const data = await this.uploadService.createInvoiceUpload(tenantId, input);
     return { success: true, data };
   }
 

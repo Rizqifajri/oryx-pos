@@ -12,12 +12,14 @@ import type {
   UpdateTableInput,
 } from "./table.schema";
 
+import { SubscriptionService } from "../subscription/subscription.service";
 @Injectable()
 export class TableService {
   constructor(
     private readonly tableRepo: TableRepository,
     private readonly orderRepo: OrderRepository,
     private readonly tenantRepo: TenantRepository,
+    private readonly subscriptions: SubscriptionService,
   ) {}
 
   async listTables(
@@ -90,6 +92,7 @@ export class TableService {
   }
 
   async createTable(ctx: UserContext, input: CreateTableInput) {
+    await this.subscriptions.assertWithinLimit(ctx, "maxTables");
     // Permission check now handled by route middleware
 
     if (ctx.scope === "TENANT") {

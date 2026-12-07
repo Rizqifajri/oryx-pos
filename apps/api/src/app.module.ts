@@ -3,6 +3,7 @@ import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { AppController } from "./app.controller";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { PermissionsGuard } from "./common/guards/permissions.guard";
+import { SubscriptionGuard } from "./common/guards/subscription.guard";
 import { SignImageUrlsInterceptor } from "./common/interceptors/sign-image-urls.interceptor";
 import { DatabaseModule } from "./database/database.module";
 import { RepositoriesModule } from "./database/repositories.module";
@@ -24,6 +25,7 @@ import { UserModule } from "./modules/user/user.module";
 import { FeedbackModule } from "./modules/feedback/feedback.module";
 import { EmailModule } from "./modules/email/email.module";
 import { AttendanceModule } from "./modules/attendance/attendance.module";
+import { SubscriptionModule } from "./modules/subscription/subscription.module";
 
 @Module({
   imports: [
@@ -31,6 +33,7 @@ import { AttendanceModule } from "./modules/attendance/attendance.module";
     RepositoriesModule,
     RealtimeModule,
     EmailModule,
+    SubscriptionModule,
     // Same order the Express app mounted its routers in.
     AuthModule,
     TenantModule,
@@ -56,6 +59,8 @@ import { AttendanceModule } from "./modules/attendance/attendance.module";
     // `authenticate -> requirePermission(...)`.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
+    // Feature lock + read-only after the subscription ends; needs request.user.
+    { provide: APP_GUARD, useClass: SubscriptionGuard },
     { provide: APP_INTERCEPTOR, useClass: SignImageUrlsInterceptor },
   ],
 })

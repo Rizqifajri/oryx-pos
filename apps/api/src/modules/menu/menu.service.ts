@@ -16,6 +16,7 @@ import type {
 /** Our R2 images are stored as object keys; external URLs are kept as-is. */
 const toStoredImage = (url: string) => toImageKey(url) ?? url;
 
+import { SubscriptionService } from "../subscription/subscription.service";
 @Injectable()
 export class MenuService {
   constructor(
@@ -23,6 +24,7 @@ export class MenuService {
     private readonly categoryRepo: CategoryRepository,
     private readonly tenantRepo: TenantRepository,
     private readonly events: SessionEventsService,
+    private readonly subscriptions: SubscriptionService,
   ) {}
 
   /** Open guest QR menus refetch when the catalog changes. */
@@ -133,6 +135,7 @@ export class MenuService {
   }
 
   async createMenu(ctx: UserContext, input: CreateMenuInput) {
+    await this.subscriptions.assertWithinLimit(ctx, "maxMenus");
     // Permission check now handled by route middleware
     if (ctx.scope === "TENANT") {
       if (!ctx.tenantId) {

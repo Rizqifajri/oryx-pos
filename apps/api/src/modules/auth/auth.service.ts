@@ -48,6 +48,7 @@ const tokenMatches = (token: string, storedHash: string) => {
   return a.length === b.length && timingSafeEqual(a, b);
 };
 
+import { SubscriptionService } from "../subscription/subscription.service";
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -57,6 +58,7 @@ export class AuthService {
     private readonly authRepo: AuthRepository,
     private readonly roleRepo: RoleRepository,
     private readonly emailService: EmailService,
+    private readonly subscriptions: SubscriptionService,
   ) {}
 
   async register(input: RegisterInput) {
@@ -77,6 +79,7 @@ export class AuthService {
       );
     }
 
+    const plan = await this.subscriptions.requirePublicPlan(input.plan);
     const rawVerificationToken = randomBytes(32).toString("base64url");
 
     const created = await this.db.transaction(async (tx) => {
@@ -89,7 +92,7 @@ export class AuthService {
           country: input.country,
           province: input.province,
           city: input.city,
-          plan: input.plan,
+          plan: plan.code,
         },
         tx,
       );
@@ -143,11 +146,24 @@ export class AuthService {
         tx,
       );
 
+      // 14-day trial of the chosen plan, and a "new" request for the Oryx team.
+      const request = await this.subscriptions.startTrial(tx, {
+        tenantId: tenant.id,
+        planId: plan.id,
+        contactName: input.name,
+        contactEmail: input.email,
+        contactPhone: input.phone,
+      });
+
       return {
         userId: user.id as string,
         tenantId: tenant.id as string,
+        requestId: request.id,
       };
     });
+
+    // Best-effort, like the verification email below: the request is saved either way.
+    await this.subscriptions.notifyRequest(created.requestId);
 
     try {
       await this.emailService.sendVerificationEmail({
@@ -446,6 +462,9 @@ export class AuthService {
       throw new AppError("User role not found", 500);
     }
 
+    // What the plan allows, so the web hides locked features (GLOBAL users: none).
+    const subscription = ctx.tenantId ? await this.subscriptions.summaryFor(ctx.tenantId) : null;
+
     return {
       id: user.id,
       email: user.email,
@@ -455,9 +474,11 @@ export class AuthService {
       homeTenantId: user.tenantId,
       scope: roleWithPermissions.scope,
       permissions: roleWithPermissions.permissions,
-      // Branches this user can switch into via X-Tenant-Id.
+      subscription,
+      // Branches this user can switch into via X-Tenant-Id (none once the plan drops branches).
       branches:
         user.tenantId &&
+        subscription?.features.includes("branches") &&
         (roleWithPermissions.permissions.includes("branch:manage") ||
           roleWithPermissions.permissions.includes("branch:list"))
           ? await this.authRepo.findAccessibleBranches(

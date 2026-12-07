@@ -17,6 +17,7 @@ import {
   useUnlockSessionBill,
   useUpdateMyTenant,
 } from "../hooks/use-table-sessions"
+import { useFeature } from "@/features/subscription/hooks/use-subscription"
 import { TableFormDialog } from "./table-form-dialog"
 import { TableQrDialog } from "./table-qr-dialog"
 import { formatIdr } from "@/lib/format"
@@ -50,6 +51,7 @@ export function TableSection({ tenantId }: TableSectionProps = {}) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingTable, setEditingTable] = useState<Table | null>(null)
   const [qrTableId, setQrTableId] = useState<string | null>(null)
+  const { enabled: qrOrdering } = useFeature("qr_ordering")
   const [settling, setSettling] = useState<ActiveTableSession | null>(null)
   const [moving, setMoving] = useState<ActiveTableSession | null>(null)
 
@@ -131,7 +133,7 @@ export function TableSection({ tenantId }: TableSectionProps = {}) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-end gap-3">
-        <QrOrderingToggle />
+        {qrOrdering && <QrOrderingToggle />}
         <PermissionGuard permissions={PERMISSIONS.TABLE_CREATE}>
           <Button size="sm" onClick={handleCreate}>
             <Plus />
@@ -244,15 +246,17 @@ export function TableSection({ tenantId }: TableSectionProps = {}) {
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-1">
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      title="Guest QR code"
-                      onClick={() => setQrTableId(table.id)}
-                    >
-                      <QrCode />
-                      <span className="sr-only">Guest QR code</span>
-                    </Button>
+                    {qrOrdering && (
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        title="Guest QR code"
+                        onClick={() => setQrTableId(table.id)}
+                      >
+                        <QrCode />
+                        <span className="sr-only">Guest QR code</span>
+                      </Button>
+                    )}
                     <PermissionGuard permissions={PERMISSIONS.TABLE_UPDATE}>
                       <Button
                         size="icon-sm"

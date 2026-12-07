@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { api } from "@/lib/api"
+import type { SubscriptionSummary } from "@/features/subscription/types"
 
 export interface MeResponse {
   id: string
@@ -12,6 +13,8 @@ export interface MeResponse {
   homeTenantId: string | null
   scope: "GLOBAL" | "TENANT"
   permissions: string[]
+  /** The plan in effect (the master's for a branch); null for GLOBAL users. */
+  subscription: SubscriptionSummary | null
   /** Branches of the user's tenant they can switch into (empty if none). */
   branches: { id: string; name: string; slug: string }[]
 }

@@ -17,6 +17,7 @@ import type { CreateUserInput, UpdateUserInput } from "./user.schema";
 const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 
+import { SubscriptionService } from "../subscription/subscription.service";
 @Injectable()
 export class UserService {
   private readonly logger = new Logger(UserService.name);
@@ -27,6 +28,7 @@ export class UserService {
     private readonly tenantRepo: TenantRepository,
     private readonly authRepo: AuthRepository,
     private readonly emailService: EmailService,
+    private readonly subscriptions: SubscriptionService,
   ) {}
 
   /** Refuses to act on a role (or a holder of it) that grants more than the caller has. */
@@ -87,6 +89,7 @@ export class UserService {
   }
 
   async createUser(ctx: UserContext, input: CreateUserInput) {
+    await this.subscriptions.assertWithinLimit(ctx, "maxUsers");
     // Permission check now handled by route middleware
 
     // First, fetch the role to determine scope

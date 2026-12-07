@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { RequirePermissions } from "../../common/decorators/require-permissions.decorator";
+import { RequireFeature } from "../../common/decorators/require-feature.decorator";
 import { GlobalScopeGuard } from "../../common/guards/global-scope.guard";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import type { UserContext } from "../../common/types/user-context";
@@ -88,6 +89,7 @@ export class TenantController {
   // Branches of the caller's master tenant. Declared before /:id for the same
   // reason as /me.
   @Get("branches")
+  @RequireFeature("branches")
   @RequirePermissions("branch:list", "branch:manage")
   async listBranches(@CurrentUser() user: UserContext) {
     return {
@@ -97,12 +99,14 @@ export class TenantController {
   }
 
   @Get("branches/summary")
+  @RequireFeature("branches")
   @RequirePermissions("branch:list", "branch:manage")
   async branchSummary(@CurrentUser() user: UserContext) {
     return { success: true, data: await this.branchService.summary(user) };
   }
 
   @Post("branches/push-menu")
+  @RequireFeature("branches")
   @RequirePermissions("branch:manage")
   async pushMenu(
     @CurrentUser() user: UserContext,
@@ -112,6 +116,7 @@ export class TenantController {
   }
 
   @Get("branches/access/:userId")
+  @RequireFeature("branches")
   @RequirePermissions("branch:manage")
   async getUserBranches(
     @CurrentUser() user: UserContext,
@@ -124,6 +129,7 @@ export class TenantController {
   }
 
   @Patch("branches/move-user/:userId")
+  @RequireFeature("branches")
   @RequirePermissions("branch:manage")
   async moveUser(
     @CurrentUser() user: UserContext,
@@ -137,6 +143,7 @@ export class TenantController {
   }
 
   @Patch("branches/access/:userId")
+  @RequireFeature("branches")
   @RequirePermissions("branch:manage")
   async setUserBranches(
     @CurrentUser() user: UserContext,
@@ -150,6 +157,7 @@ export class TenantController {
   }
 
   @Post("branches")
+  @RequireFeature("branches")
   @RequirePermissions("branch:manage")
   async createBranch(
     @CurrentUser() user: UserContext,
@@ -162,6 +170,7 @@ export class TenantController {
   }
 
   @Patch("branches/:id")
+  @RequireFeature("branches")
   @RequirePermissions("branch:manage")
   async updateBranch(
     @CurrentUser() user: UserContext,
@@ -175,6 +184,7 @@ export class TenantController {
   }
 
   @Delete("branches/:id")
+  @RequireFeature("branches")
   @RequirePermissions("branch:manage")
   async deleteBranch(@CurrentUser() user: UserContext, @Param("id") id: string) {
     await this.branchService.deleteBranch(user, id);

@@ -61,6 +61,24 @@ export class EmailService {
     }
   }
 
+  /** Plain HTML email (no Resend template), e.g. subscription notifications. */
+  async sendHtml(params: { to: string | string[]; subject: string; html: string }): Promise<void> {
+    if (!this.resend) {
+      this.logger.log(`[DEV EMAIL] To: ${params.to} | Subject: ${params.subject}\n${params.html}`);
+      return;
+    }
+    const { error } = await this.resend.emails.send({
+      from: env.EMAIL_FROM,
+      to: params.to,
+      subject: params.subject,
+      html: params.html,
+    });
+    if (error) {
+      this.logger.error(`Failed to send "${params.subject}" to ${params.to}: ${error.message}`);
+      throw new Error(`Email delivery failed: ${error.message}`);
+    }
+  }
+
   async sendVerificationEmail(params: {
     to: string;
     name: string;

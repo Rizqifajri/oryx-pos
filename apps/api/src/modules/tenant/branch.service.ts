@@ -21,6 +21,7 @@ import type {
  * tenant's users manage them (one level: a branch has no branches), and they
  * work inside a branch by sending X-Tenant-Id (see JwtAuthGuard).
  */
+import { SubscriptionService } from "../subscription/subscription.service";
 @Injectable()
 export class BranchService {
   constructor(
@@ -29,6 +30,7 @@ export class BranchService {
     private readonly roleRepo: RoleRepository,
     private readonly userRepo: UserRepository,
     private readonly events: SessionEventsService,
+    private readonly subscriptions: SubscriptionService,
   ) {}
 
   private async requireMaster(ctx: UserContext) {
@@ -59,6 +61,7 @@ export class BranchService {
   }
 
   async createBranch(ctx: UserContext, input: CreateBranchInput) {
+    await this.subscriptions.assertWithinLimit(ctx, "maxBranches");
     const master = await this.requireMaster(ctx);
 
     const base = `${master.slug}-${generateSlug(input.name)}`;

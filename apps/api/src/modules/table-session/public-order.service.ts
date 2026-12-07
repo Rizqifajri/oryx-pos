@@ -9,6 +9,7 @@ import { CategoryRepository } from "../category/category.repository";
 import { MenuRepository } from "../menu/menu.repository";
 import { TableRepository } from "../table/table.repository";
 import { TenantRepository } from "../tenant/tenant.repository";
+import { SubscriptionService } from "../subscription/subscription.service";
 import { BillService } from "./bill.service";
 import { SplitService } from "./split.service";
 import {
@@ -38,6 +39,7 @@ export class PublicOrderService {
     private readonly categoryRepo: CategoryRepository,
     private readonly menuRepo: MenuRepository,
     private readonly events: SessionEventsService,
+    private readonly subscriptions: SubscriptionService,
   ) {}
 
   /**
@@ -56,6 +58,11 @@ export class PublicOrderService {
     }
     const tenant = await this.tenantRepo.findTenantById(table.tenantId);
     if (!tenant) throw new AppError("Restaurant not found", 404);
+    await this.subscriptions.assertFeature(
+      tenant.id,
+      "qr_ordering",
+      "Pemesanan lewat QR belum tersedia di restoran ini.",
+    );
 
     const { session, opened } = await this.repo.findOrOpenSession(table);
     if (!opened) await this.bills.expireStalePayment(session.id);
@@ -166,6 +173,10 @@ export class PublicOrderService {
         code: "KITCHEN_CLOSED",
       });
     }
+    await this.subscriptions.assertWritable(
+      session.tenantId,
+      "Restoran ini sedang tidak menerima pesanan online.",
+    );
 
     const menuIds = [...new Set(input.lines.map((line) => line.menuId))];
     const menus = await this.menuRepo.findMenusByIds(menuIds);
@@ -304,6 +315,11 @@ export class PublicOrderService {
       return { method, payment: null, bill: await this.bills.getBillView(guest.sessionId) };
     }
 
+    await this.subscriptions.assertFeature(
+      bill.tenantId,
+      "online_payment",
+      "Pembayaran online belum tersedia. Silakan bayar di kasir.",
+    );
     if (bill.paymentMethod !== "online") {
       await this.repo.updateBill(bill.id, { paymentMethod: "online" });
     }
@@ -405,17 +421,25 @@ export class PublicOrderService {
   /** Split (or re-split) the table bill; locks it if it was still open. */
   async splitBill(guest: GuestContext, input: SplitBillInput) {
     await this.requireOpenSession(guest);
+    await this.assertSplitBill(guest);
     return await this.split.split(guest.sessionId, input);
   }
 
   async cancelSplit(guest: GuestContext) {
     await this.requireOpenSession(guest);
+    await this.assertSplitBill(guest);
     return await this.split.cancelSplit(guest.sessionId);
   }
 
   /** Online payment (Snap) for one share — "pay my part". */
   async payShare(guest: GuestContext, billId: string, shareId: string) {
     await this.requireBill(guest, billId);
+    await this.assertSplitBill(guest);
+    await this.subscriptions.assertFeature(
+      guest.tenantId,
+      "online_payment",
+      "Pembayaran online belum tersedia. Silakan bayar di kasir.",
+    );
     const payment = await this.split.createShareOnlinePayment(guest.sessionId, shareId);
     return {
       payment: this.bills.toPaymentView(payment),
@@ -454,19 +478,35 @@ export class PublicOrderService {
     };
   }
 
-  /** What guests see of the restaurant, with the master's design for a branch to inherit. */
+  private assertSplitBill(guest: GuestContext) {
+    return this.subscriptions.assertFeature(
+      guest.tenantId,
+      "split_bill",
+      "Split bill belum tersedia di restoran ini.",
+    );
+  }
+
+  /**
+   * What guests see of the restaurant, with the master's design for a branch
+   * to inherit. A read-only subscription shows as closed (browse, no ordering),
+   * and the custom design only applies while the plan includes it.
+   */
   private async publicTenant(tenant: typeof tenants.$inferSelect) {
-    const parent = tenant.parentTenantId
-      ? await this.tenantRepo.findTenantById(tenant.parentTenantId)
-      : null;
+    const [parent, entitlement] = await Promise.all([
+      tenant.parentTenantId ? this.tenantRepo.findTenantById(tenant.parentTenantId) : null,
+      this.subscriptions.getEntitlement(tenant.id),
+    ]);
+    const designed = entitlement.features.includes("menu_design");
     return {
       id: tenant.id,
       name: tenant.name,
       slug: tenant.slug,
       tagline: tenant.tagline,
-      isOpen: tenant.isOpen,
-      menuTheme: tenant.menuTheme,
-      parentMenuTheme: parent?.menuTheme ?? null,
+      isOpen: tenant.isOpen && entitlement.state !== "read_only",
+      menuTheme: designed ? tenant.menuTheme : null,
+      // So the guest UI can hide split bill / online payment / feedback when not in the plan.
+      features: entitlement.features,
+      parentMenuTheme: designed ? (parent?.menuTheme ?? null) : null,
     };
   }
 

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { Clock, ReceiptText, RefreshCw } from "lucide-react"
-import { useLiveTable, useLiveTenant, useMenu, useMenuTheme, useSessionView } from "../hooks"
+import { useGuestFeature, useLiveTable, useLiveTenant, useMenu, useMenuTheme, useSessionView } from "../hooks"
 import { resolveLayout } from "../theme"
 import { useGuest } from "../session-context"
 import type { MenuItem } from "../types"
@@ -50,6 +50,7 @@ export function MenuPage() {
   const tenant = useLiveTenant()
   const table = useLiveTable()
   const theme = useMenuTheme()
+  const canReview = useGuestFeature("feedback")
   const layout = resolveLayout(theme)
   const itemGrid = layout.cardStyle === "list" ? "grid gap-3 lg:grid-cols-2" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
 
@@ -172,7 +173,7 @@ export function MenuPage() {
             </Link>
           </Banner>
         )}
-        {view?.orders?.some((o) => o.status === "COMPLETED") && (
+        {canReview && view?.orders?.some((o) => o.status === "COMPLETED") && (
           <div role="status" className="flex items-center justify-between gap-2 rounded-pm-md bg-primary/10 px-3 py-2.5 text-[12px] leading-[17px] text-primary border border-primary/20">
             <span className="flex items-center gap-2">
               <span className="text-base">😋</span>

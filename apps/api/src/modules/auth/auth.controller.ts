@@ -25,6 +25,7 @@ import {
   verifyEmailSchema,
 } from "./auth.schema";
 
+import { AllowWhenReadOnly } from "../../common/decorators/require-feature.decorator";
 @Controller("auth")
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -69,6 +70,7 @@ export class AuthController {
   }
 
   @Post("logout")
+  @AllowWhenReadOnly()
   @HttpCode(200)
   async logout(@CurrentUser() user: UserContext) {
     await this.authService.logout(user.userId);
@@ -136,6 +138,7 @@ export class AuthController {
   }
 
   @Patch("me")
+  @AllowWhenReadOnly()
   async updateProfile(
     @CurrentUser() user: UserContext,
     @Body(new ZodValidationPipe(updateProfileSchema)) body: UpdateProfileInput,
@@ -149,6 +152,7 @@ export class AuthController {
   }
 
   @Post("change-password")
+  @AllowWhenReadOnly()
   @HttpCode(200)
   async changePassword(
     @CurrentUser() user: UserContext,
