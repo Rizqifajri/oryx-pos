@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Camera, CircleCheck, KeyRound, Loader2, Mail, Trash2, User } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -114,7 +115,7 @@ export function SettingsPage() {
       setAvatarPreview(updated.avatarUrl ?? imageUrl)
       toast.success("Profile photo updated")
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update photo")
+      toastApiError(err, "Failed to update photo")
     } finally {
       setUploadingAvatar(false)
     }
@@ -127,7 +128,7 @@ export function SettingsPage() {
       setAvatarPreview(null)
       toast.success("Profile photo removed")
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to remove photo")
+      toastApiError(err, "Failed to remove photo")
     } finally {
       setUploadingAvatar(false)
     }
@@ -138,7 +139,7 @@ export function SettingsPage() {
       await updateProfile({ name: values.name })
       toast.success("Profile name updated")
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update profile")
+      toastApiError(err, "Failed to update profile")
     }
   }
 
@@ -149,7 +150,7 @@ export function SettingsPage() {
       setResetSent(true)
       toast.success(`Reset password link sent to ${me.email}`)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to send reset link")
+      toastApiError(err, "Failed to send reset link")
     }
   }
 

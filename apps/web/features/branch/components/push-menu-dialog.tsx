@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Send } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -113,7 +114,7 @@ export function PushMenuButton() {
                       setMenuIds([])
                       setBranchIds([])
                     },
-                    onError: (e) => toast.error(e.message),
+                    onError: (e) => toastApiError(e),
                   },
                 )
               }

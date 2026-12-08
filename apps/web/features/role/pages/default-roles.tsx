@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Pencil, Plus, Trash2 } from "lucide-react"
-import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 
 import { PageHeader } from "@/components/page-header"
 import { AccessDenied } from "@/components/guards"
@@ -118,7 +118,7 @@ export function DefaultRolesPage() {
           deleteKey &&
           remove(deleteKey, {
             onSuccess: () => setDeleteKey(null),
-            onError: (e) => toast.error(e.message),
+            onError: (e) => toastApiError(e),
           })
         }
       />

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
 import { ImageIcon, Loader2, NotebookPen, Plus, ShoppingBag } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import {
   Dialog,
   DialogContent,
@@ -87,7 +88,7 @@ export function CartPage() {
           } else if (error.isNetwork) {
             toast.error("Pesanan gagal dikirim. Periksa koneksi lalu coba lagi.")
           } else {
-            toast.error(error.message)
+            toastApiError(error)
           }
         },
       },

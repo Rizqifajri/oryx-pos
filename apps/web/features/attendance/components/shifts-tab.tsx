@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { CalendarClock, Plus, Trash2, UserPlus } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -61,7 +62,7 @@ export function ShiftsTab({ canManage }: ShiftsTabProps) {
           toast.success("Shift created")
           setName("")
         },
-        onError: (err) => toast.error(err.message),
+        onError: (err) => toastApiError(err),
       },
     )
   }
@@ -75,7 +76,7 @@ export function ShiftsTab({ canManage }: ShiftsTabProps) {
       { userId: selectedUserId, shiftId: selectedShiftId },
       {
         onSuccess: () => toast.success("Shift assigned"),
-        onError: (err) => toast.error(err.message),
+        onError: (err) => toastApiError(err),
       },
     )
   }
@@ -166,7 +167,7 @@ export function ShiftsTab({ canManage }: ShiftsTabProps) {
                       onClick={() =>
                         deleteShift.mutate(shift.id, {
                           onSuccess: () => toast.success("Shift archived"),
-                          onError: (err) => toast.error(err.message),
+                          onError: (err) => toastApiError(err),
                         })
                       }
                     >

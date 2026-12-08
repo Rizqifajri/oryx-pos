@@ -155,16 +155,56 @@ export class SubscriptionService {
   async assertWithinLimit(ctx: UserContext, key: LimitKey) {
     if (ctx.scope === "GLOBAL" || !ctx.tenantId) return;
     const ent = await this.getEntitlement(ctx.tenantId);
+    await this.assertOutletHeadroom(ent, key, ctx.tenantId, 1);
+  }
+
+  /**
+   * Checks `used + additional <= limit` for an outlet that isn't necessarily the
+   * caller's active one — e.g. each branch receiving pushed menu items.
+   */
+  async assertOutletHeadroom(
+    ent: Entitlement,
+    key: LimitKey,
+    outletId: string,
+    additional: number,
+  ) {
     const limit = ent.limits[key];
-    if (limit === null) return;
-    const used = await this.countUsage(key, ent.tenantId, ctx.tenantId);
-    if (used >= limit) {
+    if (limit === null || additional <= 0) return;
+    const used = await this.countUsage(key, ent.tenantId, outletId);
+    if (used + additional > limit) {
       throw new AppError(
         `Your ${ent.planName} plan allows up to ${limit} ${LIMIT_NOUN[key]}. Contact Oryx to upgrade.`,
         403,
-        { code: "PLAN_LIMIT", details: { limit: key, max: limit, used, plan: ent.planName } },
+        {
+          code: "PLAN_LIMIT",
+          details: { limit: key, max: limit, used, pending: additional, plan: ent.planName },
+        },
       );
     }
+  }
+
+  /**
+   * Copying a whole catalog into a fresh outlet (branch "copy menu"): the
+   * source's live menu count must fit the plan's per-outlet limit outright.
+   */
+  async assertMenuCopyFits(ctx: UserContext, sourceTenantId: string) {
+    if (ctx.scope === "GLOBAL" || !ctx.tenantId) return;
+    const ent = await this.getEntitlement(ctx.tenantId);
+    const limit = ent.limits.maxMenus;
+    if (limit === null) return;
+    const size = await this.repo.countMenus(sourceTenantId);
+    if (size > limit) {
+      throw new AppError(
+        `The catalog has ${size} menu items but your ${ent.planName} plan allows up to ${limit} per outlet. Uncheck "copy menu" or ask Oryx to upgrade.`,
+        403,
+        { code: "PLAN_LIMIT", details: { limit: "maxMenus", max: limit, used: size, plan: ent.planName } },
+      );
+    }
+  }
+
+  /** Live menu count of one outlet (used by push/copy limit checks). */
+  countMenus(tenantId: string) {
+    return this.repo.countMenus(tenantId);
   }
 
   private countUsage(key: LimitKey, masterId: string, outletId: string) {

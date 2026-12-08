@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { CheckCircle2, MessageSquareHeart, Send } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useSubmitGuestFeedback } from "@/features/feedback/hooks/use-feedbacks"
@@ -65,7 +66,7 @@ export function FeedbackCard({ orderItems = [], className }: FeedbackCardProps) 
       setSubmitted(true)
       toast.success("Terima kasih atas ulasan berharga Anda!")
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal mengirim ulasan")
+      toastApiError(err, "Gagal mengirim ulasan")
     }
   }
 

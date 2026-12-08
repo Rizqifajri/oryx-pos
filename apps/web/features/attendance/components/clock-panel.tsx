@@ -13,6 +13,7 @@ import {
   ShieldAlert,
 } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -206,7 +207,7 @@ export function ClockPanel({ activeSession, sessions }: ClockPanelProps) {
             clearSelfie()
             setModalAction(null)
           },
-          onError: (err) => toast.error(err.message || "Clock in failed"),
+          onError: (err) => toastApiError(err, "Clock in failed"),
         },
       )
       return
@@ -226,7 +227,7 @@ export function ClockPanel({ activeSession, sessions }: ClockPanelProps) {
           clearSelfie()
           setModalAction(null)
         },
-        onError: (err) => toast.error(err.message || "Clock out failed"),
+        onError: (err) => toastApiError(err, "Clock out failed"),
       },
     )
   }
@@ -380,7 +381,7 @@ export function ClockPanel({ activeSession, sessions }: ClockPanelProps) {
                             onClick={() =>
                               breakStart.mutate(undefined, {
                                 onSuccess: () => toast.success("Break started"),
-                                onError: (err) => toast.error(err.message),
+                                onError: (err) => toastApiError(err),
                               })
                             }
                           >
@@ -397,7 +398,7 @@ export function ClockPanel({ activeSession, sessions }: ClockPanelProps) {
                           onClick={() =>
                             breakEnd.mutate(undefined, {
                               onSuccess: () => toast.success("Break ended"),
-                              onError: (err) => toast.error(err.message),
+                              onError: (err) => toastApiError(err),
                             })
                           }
                         >

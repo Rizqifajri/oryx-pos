@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { PageHeader } from "@/components/page-header"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -105,7 +105,7 @@ export function AdminRequestsPage() {
                   <RequestStatusSelect
                     value={r.status}
                     onChange={(next) =>
-                      update.mutate({ id: r.id, status: next }, { onError: (err) => toast.error(err.message) })
+                      update.mutate({ id: r.id, status: next }, { onError: (err) => toastApiError(err) })
                     }
                   />
                 </td>

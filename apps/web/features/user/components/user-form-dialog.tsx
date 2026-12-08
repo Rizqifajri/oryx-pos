@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -92,7 +93,7 @@ export function UserFormDialog({ open, onOpenChange, editTarget, filterTenantId 
         { id: editTarget.id, name: v.name, email: v.email, roleId: v.roleId, password: v.password },
         {
           onSuccess: () => onOpenChange(false),
-          onError: (err) => toast.error(err.message || "Failed to update user"),
+          onError: (err) => toastApiError(err, "Failed to update user"),
         },
       )
     } else {
@@ -117,7 +118,7 @@ export function UserFormDialog({ open, onOpenChange, editTarget, filterTenantId 
           }
           onOpenChange(false)
         },
-        onError: (err) => toast.error(err.message || "Failed to create user"),
+        onError: (err) => toastApiError(err, "Failed to create user"),
       })
     }
   }

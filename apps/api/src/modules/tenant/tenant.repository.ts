@@ -265,6 +265,22 @@ export class TenantRepository {
     });
   }
 
+  /** How many of `sourceMenuIds` have no live copy in `branchId` yet (pushMenu inserts that many). */
+  async countMissingCopies(branchId: string, sourceMenuIds: string[]) {
+    if (sourceMenuIds.length === 0) return 0;
+    const [row] = await this.db
+      .select({ n: count() })
+      .from(menus)
+      .where(
+        and(
+          eq(menus.tenantId, branchId),
+          inArray(menus.sourceMenuId, sourceMenuIds),
+          isNull(menus.deletedAt),
+        ),
+      );
+    return sourceMenuIds.length - (row?.n ?? 0);
+  }
+
   async updateTenant(
     id: string,
     data: {

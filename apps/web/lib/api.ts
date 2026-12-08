@@ -5,6 +5,7 @@ import axios, {
   AxiosResponse,
   InternalAxiosRequestConfig,
 } from "axios"
+import { PLAN_ERROR_CODES, notifyPlanError } from "./api-error"
 
 // ─── Backend Envelope ─────────────────────────────────────────────────────────
 
@@ -22,6 +23,8 @@ export interface ApiErrorEnvelope {
   message: string
   /** Machine-readable reason, e.g. "UNPAID_ORDERS" (only on some errors). */
   code?: string
+  /** Structured context, e.g. { limit, max, used, plan } on PLAN_LIMIT. */
+  details?: unknown
 }
 
 // ─── Normalized Client Error ──────────────────────────────────────────────────
@@ -30,6 +33,9 @@ export interface ApiError {
   message: string
   statusCode: number
   code?: string
+  details?: unknown
+  /** Set when the response interceptor already raised a toast for this error. */
+  toastShown?: boolean
   errors?: Record<string, string[]>
 }
 
@@ -105,7 +111,20 @@ axiosInstance.interceptors.response.use(
       switchActiveTenant(null)
     }
 
-    return Promise.reject(normalizeError(error))
+    const normalized = normalizeError(error)
+    // Subscription denials get a rich toast with an upgrade path — but only for
+    // signed-in staff; guest screens (QR ordering) handle their own errors.
+    if (
+      normalized.code &&
+      PLAN_ERROR_CODES.has(normalized.code) &&
+      typeof window !== "undefined" &&
+      localStorage.getItem("access_token")
+    ) {
+      normalized.toastShown = true
+      notifyPlanError(normalized)
+    }
+
+    return Promise.reject(normalized)
   }
 )
 
@@ -201,6 +220,7 @@ function normalizeError(
       statusCode: error.response.status,
       message: error.response.data?.message ?? error.message,
       code: error.response.data?.code,
+      details: error.response.data?.details,
     }
   }
   if (error.request) {

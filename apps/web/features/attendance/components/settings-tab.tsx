@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { MapPin, Save } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -100,7 +101,7 @@ export function SettingsTab() {
       },
       {
         onSuccess: () => toast.success("Attendance settings saved"),
-        onError: (err) => toast.error(err.message),
+        onError: (err) => toastApiError(err),
       },
     )
   }

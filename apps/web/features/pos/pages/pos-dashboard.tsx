@@ -4,6 +4,7 @@ import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Armchair, ImageIcon, Minus, Plus, Search, ShoppingBag, ShoppingCart, User } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatIdr } from "@/lib/format"
@@ -15,7 +16,6 @@ import { useCategories } from "@/features/menu/hooks/use-categories"
 import { useCreateOrder } from "@/features/order/hooks/use-orders"
 import { useActiveSessions } from "@/features/table/hooks/use-table-sessions"
 import { useTables } from "@/features/table/hooks/use-tables"
-import type { ApiError } from "@/lib/api"
 import type { Menu, MenuBadge } from "@/features/menu/types"
 import { usePosMenus } from "../hooks/use-pos"
 
@@ -97,7 +97,7 @@ export function PosDashboard() {
       setCustomerName("")
       setTableId("")
     } catch (error) {
-      toast.error((error as ApiError).message ?? "Failed to create order")
+      toastApiError(error, "Failed to create order")
     }
   }
 
@@ -366,7 +366,7 @@ function MenuCard({
         aria-label={`Add ${menu.name}, ${formatIdr(menu.price)}`}
         className="flex flex-1 flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
-        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted">
+        <div className="relative aspect-4/3 w-full shrink-0 overflow-hidden bg-muted">
           {menu.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={menu.imageUrl} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />

@@ -10,6 +10,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 import { useServiceRequest, useSessionView } from "../hooks"
@@ -68,7 +69,7 @@ export function HelpActions({ className }: { className?: string }) {
       onError: (error) => {
         const retryAt = (error.details as { retryAt?: string } | undefined)?.retryAt
         if (retryAt) setLocal((l) => ({ ...l, [type]: retryAt }))
-        toast.error(error.message)
+        toastApiError(error)
       },
     })
   }
@@ -93,11 +94,11 @@ export function HelpActions({ className }: { className?: string }) {
               className="flex w-full items-center gap-3 rounded-pm-lg bg-pm-surface p-3 text-left shadow-pm-card disabled:opacity-60"
             >
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-pm-surface-muted">
-                <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
+                <Icon className="size-4.5" strokeWidth={1.75} aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[14px] leading-[19px] font-bold">{action.label}</span>
-                <span className="block truncate text-[12px] leading-[16px] text-pm-muted">
+                <span className="block text-[14px] leading-4.75 font-bold">{action.label}</span>
+                <span className="block truncate text-[12px] leading-4 text-pm-muted">
                   {sending ? "Mengirim…" : wait > 0 ? `Terkirim · kirim lagi dalam ${wait} dtk` : action.hint}
                 </span>
               </span>
@@ -141,7 +142,7 @@ export function HelpSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="public-menu mx-auto gap-0 rounded-t-pm-xl border-pm-line bg-pm-bg p-4 pb-[calc(16px+env(safe-area-inset-bottom))] sm:bottom-6 sm:max-w-[560px] sm:rounded-pm-xl"
+        className="public-menu mx-auto gap-0 rounded-t-pm-xl border-pm-line bg-pm-bg p-4 pb-[calc(16px+env(safe-area-inset-bottom))] sm:bottom-6 sm:max-w-140 sm:rounded-pm-xl"
       >
         <SheetTitle className="text-[16px] font-bold text-pm-ink">Panggil Pelayan</SheetTitle>
         <SheetDescription className="mb-4 text-[12px] text-pm-muted">

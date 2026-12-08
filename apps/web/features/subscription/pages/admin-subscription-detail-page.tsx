@@ -4,6 +4,7 @@ import { useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowLeft, FileUp, Loader2, Plus } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -121,7 +122,7 @@ export function AdminSubscriptionDetailPage({ tenantId }: { tenantId: string }) 
         setDraft(null)
         toast.success("Subscription saved. The tenant sees the change within a minute.")
       },
-      onError: (err) => toast.error(err.message),
+      onError: (err) => toastApiError(err),
     })
   }
 
@@ -362,10 +363,10 @@ function InvoicesPanel({
       else
         save.mutate(
           { id: target, input: { fileUrl } },
-          { onSuccess: () => toast.success("PDF attached"), onError: (err) => toast.error(err.message) },
+          { onSuccess: () => toast.success("PDF attached"), onError: (err) => toastApiError(err) },
         )
     } catch (err) {
-      toast.error((err as Error).message)
+      toastApiError(err)
     } finally {
       setUploading(null)
     }
@@ -388,7 +389,7 @@ function InvoicesPanel({
                 ? "Marked sent: the client was emailed."
                 : "Invoice updated",
           ),
-        onError: (err) => toast.error(err.message),
+        onError: (err) => toastApiError(err),
       },
     )
   }
@@ -402,7 +403,7 @@ function InvoicesPanel({
           setCreating(null)
           toast.success(creating.status === "paid" ? "Invoice saved and subscription extended" : "Invoice saved")
         },
-        onError: (err) => toast.error(err.message),
+        onError: (err) => toastApiError(err),
       },
     )
   }
@@ -577,7 +578,7 @@ function RequestsPanel({ requests }: { requests: SubscriptionRequest[] }) {
               <RequestStatusSelect
                 value={r.status}
                 onChange={(status) =>
-                  update.mutate({ id: r.id, status }, { onError: (err) => toast.error(err.message) })
+                  update.mutate({ id: r.id, status }, { onError: (err) => toastApiError(err) })
                 }
               />
             </li>

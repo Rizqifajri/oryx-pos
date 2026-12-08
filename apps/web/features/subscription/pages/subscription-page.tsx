@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Check, CreditCard, Download, FileText, Inbox, Loader2, Lock, Send } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -60,7 +61,7 @@ export function SubscriptionPage() {
           setMessage("")
           toast.success("Request sent. The Oryx team will contact you and send the official invoice.")
         },
-        onError: (err) => toast.error(err.message),
+        onError: (err) => toastApiError(err),
       },
     )
   }
@@ -165,7 +166,7 @@ export function SubscriptionPage() {
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={() => openInvoiceFile(inv.id).catch((e: Error) => toast.error(e.message))}
+                              onClick={() => openInvoiceFile(inv.id).catch((e: Error) => toastApiError(e))}
                             >
                               <Download className="size-3.5" /> PDF
                             </Button>

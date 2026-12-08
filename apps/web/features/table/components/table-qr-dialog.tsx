@@ -4,6 +4,7 @@ import { useRef } from "react"
 import { QRCodeSVG } from "qrcode.react"
 import { Copy, ExternalLink, Printer, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -95,7 +96,7 @@ export function TableQrDialog({
                   if (!confirm("Generate a new QR code? Printed codes for this table will stop working.")) return
                   rotate.mutate(qr.tableId, {
                     onSuccess: () => toast.success("New QR code generated — reprint it"),
-                    onError: (e) => toast.error(e.message),
+                    onError: (e) => toastApiError(e),
                   })
                 }}
               >

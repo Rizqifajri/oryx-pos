@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { toast } from "sonner"
 // Tambahkan import ImageIcon untuk fallback gambar kosong
 import { ChevronLeft, ChevronRight, Image as ImageIcon, Pencil, Plus, Trash2 } from "lucide-react"
 
@@ -11,6 +10,7 @@ import { ConfirmationModal } from "@/components/confirmation-modals"
 import { SearchBar } from "@/components/search-bar"
 import { PermissionGuard } from "@/components/guards"
 import { PERMISSIONS } from "@/constants/permissions"
+import { toastApiError } from "@/lib/api-error"
 import { cn } from "@/lib/utils"
 
 import { usePaginatedMenus, useDeleteMenu, useToggleAvailability } from "../hooks/use-menus"
@@ -290,7 +290,7 @@ export function MenuSection({ tenantId }: MenuSectionProps = {}) {
         isPending={deleting}
         onConfirm={() => {
           if (deleteTarget) {
-            deleteMenu(deleteTarget, { onSuccess: () => setDeleteTarget(null), onError: (e) => toast.error(e.message) })
+            deleteMenu(deleteTarget, { onSuccess: () => setDeleteTarget(null), onError: (e) => toastApiError(e) })
           }
         }}
       />

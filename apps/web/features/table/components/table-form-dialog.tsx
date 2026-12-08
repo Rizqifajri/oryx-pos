@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { toastApiError } from "@/lib/api-error"
 import { cn } from "@/lib/utils"
 
 import { createTableSchema, updateTableSchema, type CreateTableValues, type UpdateTableValues } from "../schemas/table"
@@ -75,7 +76,7 @@ export function TableFormDialog({ open, onOpenChange, table, filterTenantId }: T
       }
       updateTable(
         { id: table.id, input },
-        { onSuccess: () => onOpenChange(false) },
+        { onSuccess: () => onOpenChange(false), onError: (e) => toastApiError(e) },
       )
     } else {
       const input: CreateTableInput = {
@@ -84,7 +85,7 @@ export function TableFormDialog({ open, onOpenChange, table, filterTenantId }: T
         capacity: values.capacity,
         status: values.status,
       }
-      createTable(input, { onSuccess: () => onOpenChange(false) })
+      createTable(input, { onSuccess: () => onOpenChange(false), onError: (e) => toastApiError(e) })
     }
   }
 

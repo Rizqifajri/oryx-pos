@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { CheckCircle2 } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -137,7 +138,7 @@ function FullPayment({ session, bill, onDone }: { session: ActiveTableSession; b
                   toast.success(`${session.tableName} paid and closed`)
                   onDone()
                 },
-                onError: (e) => toast.error(e.message),
+                onError: (e) => toastApiError(e),
               },
             )
           }
@@ -215,7 +216,7 @@ function SharesView({
                             onDone()
                           } else toast.success(`${share.label} paid`)
                         },
-                        onError: (e) => toast.error(e.message),
+                        onError: (e) => toastApiError(e),
                       },
                     )
                   }
@@ -244,7 +245,7 @@ function SharesView({
                     toast.success(`${session.tableName} fully paid and closed`)
                     onDone()
                   },
-                  onError: (e) => toast.error(e.message),
+                  onError: (e) => toastApiError(e),
                 },
               )
             }
@@ -263,7 +264,7 @@ function SharesView({
             onClick={() =>
               cancel.mutate(session.id, {
                 onSuccess: () => toast.success("Split removed — the table can order again"),
-                onError: (e) => toast.error(e.message),
+                onError: (e) => toastApiError(e),
               })
             }
           >

@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Loader2, Pencil, Plus } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -119,7 +120,7 @@ function PlanDialog({
           toast.success("Plan saved")
           onClose()
         },
-        onError: (err) => toast.error(err.message),
+        onError: (err) => toastApiError(err),
       },
     )
   }

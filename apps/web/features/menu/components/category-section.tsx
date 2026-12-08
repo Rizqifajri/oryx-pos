@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { toast } from "sonner"
 import { Pencil, Plus, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -10,6 +9,7 @@ import { ConfirmationModal } from "@/components/confirmation-modals"
 import { PermissionGuard } from "@/components/guards"
 import { PERMISSIONS } from "@/constants/permissions"
 
+import { toastApiError } from "@/lib/api-error"
 import { useCategories, useDeleteCategory } from "../hooks/use-categories"
 import { CategoryFormDialog } from "./category-form-dialog"
 import type { Category } from "../types"
@@ -124,7 +124,7 @@ export function CategorySection({ tenantId }: CategorySectionProps = {}) {
         isPending={deleting}
         onConfirm={() => {
           if (deleteTarget) {
-            deleteCategory(deleteTarget, { onSuccess: () => setDeleteTarget(null), onError: (e) => toast.error(e.message) })
+            deleteCategory(deleteTarget, { onSuccess: () => setDeleteTarget(null), onError: (e) => toastApiError(e) })
           }
         }}
       />

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { CircleCheck, Clock, Loader2, QrCode, ReceiptText, Store, Users } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { cn } from "@/lib/utils"
 import { formatClock, formatRupiah, orderRef, tableLabel } from "../format"
 import {
@@ -143,7 +144,7 @@ function RoundCard({ order, index, canCancel }: { order: SessionOrder; index: nu
                 onClick={() =>
                   cancel.mutate(order.id, {
                     onSuccess: () => toast.success("Pesanan dibatalkan"),
-                    onError: (e) => toast.error(e.message),
+                    onError: (e) => toastApiError(e),
                     onSettled: () => setConfirming(false),
                   })
                 }
@@ -235,7 +236,7 @@ function PaymentPanel({ view }: { view: SessionView }) {
       if (method === "online" && result.payment) openSnap(result.payment)
       if (method === "cashier") toast.success("Kasir akan datang membawa tagihan")
     } catch (error) {
-      toast.error((error as Error).message)
+      toastApiError(error)
     }
   }
 
@@ -244,7 +245,7 @@ function PaymentPanel({ view }: { view: SessionView }) {
     setVerifying(false)
     cancel.mutate(bill.id, {
       onSuccess: () => toast("Pembayaran dibatalkan. Anda bisa memesan lagi."),
-      onError: (e) => toast.error(e.message),
+      onError: (e) => toastApiError(e),
     })
   }
 

@@ -143,7 +143,10 @@ export class SubscriptionRepository {
   }
 
   async countMenus(tenantId: string) {
-    const [row] = await this.db.select({ n: count() }).from(menus).where(eq(menus.tenantId, tenantId));
+    const [row] = await this.db
+      .select({ n: count() })
+      .from(menus)
+      .where(and(eq(menus.tenantId, tenantId), isNull(menus.deletedAt)));
     return row?.n ?? 0;
   }
 
