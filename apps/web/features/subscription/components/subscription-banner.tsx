@@ -35,6 +35,7 @@ export function SubscriptionBanner() {
   return (
     <div
       role="status"
+      data-subscription-banner
       className={cn(
         "mx-4 mt-2 flex flex-wrap items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm sm:mx-6",
         tone === "info" && "border-[#C9E58A] bg-[#F4FBE3] text-[#2B4208]",

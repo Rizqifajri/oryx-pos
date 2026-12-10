@@ -82,7 +82,7 @@ export function DashboardHeader() {
 
   return (
     <>
-      <header className="flex h-16 shrink-0 items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6">
+      <header data-dashboard-header className="flex h-16 shrink-0 items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <SidebarTrigger className="size-9 shrink-0 rounded-full border border-[#E2EBEE] bg-white shadow-2xs hover:bg-white/90" />
 
@@ -106,7 +106,7 @@ export function DashboardHeader() {
           <BranchSwitcher />
           {canPos && (
             <Link
-              href="/pos"
+              href="/pos?focus=1"
               className="hidden sm:inline-flex h-9 items-center gap-2 rounded-full border border-[#E2EBEE] bg-white px-4 text-xs font-semibold text-[#0F171A] shadow-2xs transition hover:bg-[#DCF29B] hover:border-[#C7E86B] hover:text-[#2B4208]"
             >
               <Monitor className="size-3.5" />

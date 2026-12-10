@@ -1,8 +1,8 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Armchair, ImageIcon, Minus, Plus, Search, ShoppingBag, ShoppingCart, User } from "lucide-react"
+import { Armchair, ImageIcon, Maximize, Minimize, Minus, Plus, Search, ShoppingBag, ShoppingCart, User } from "lucide-react"
 import { toast } from "sonner"
 import { toastApiError } from "@/lib/api-error"
 import { Button } from "@/components/ui/button"
@@ -49,6 +49,32 @@ export function PosDashboard() {
   const [tableId, setTableId] = useState("")
   const [customerName, setCustomerName] = useState("")
   const [paymentMethod, setPaymentMethod] = useState("cash")
+
+  // POS focus mode: chrome hidden + native fullscreen when a gesture allows it.
+  // Persisted in ?focus=1 so a refresh stays in POS mode.
+  const [focusMode, setFocusMode] = useState(
+    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("focus"),
+  )
+  useEffect(() => {
+    const root = document.documentElement
+    if (!focusMode) {
+      delete root.dataset.posFocus
+      if (document.fullscreenElement) void document.exitFullscreen()
+      return
+    }
+    root.dataset.posFocus = ""
+    void root.requestFullscreen?.()?.catch?.(() => {})
+    return () => {
+      delete root.dataset.posFocus
+    }
+  }, [focusMode])
+  function toggleFocus() {
+    const url = new URL(window.location.href)
+    if (focusMode) url.searchParams.delete("focus")
+    else url.searchParams.set("focus", "1")
+    window.history.replaceState(null, "", `${url.pathname}${url.search}`)
+    setFocusMode(!focusMode)
+  }
 
   const sessionByTable = useMemo(() => new Map(sessions.map((s) => [s.tableId, s])), [sessions])
   const quantityOf = (menuId: string) => items.find((i) => i.menuId === menuId)?.quantity ?? 0
@@ -102,7 +128,7 @@ export function PosDashboard() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-3rem)] overflow-hidden">
+    <div data-pos-root className="flex h-[calc(100vh-3rem)] overflow-hidden">
       {/* Menu */}
       <section className="flex flex-1 flex-col overflow-hidden">
         <div className="space-y-3 border-b p-4">
@@ -117,6 +143,15 @@ export function PosDashboard() {
                 className="h-9 w-full rounded-md border bg-background pr-3 pl-8 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               />
             </div>
+            <Button
+              variant="outline"
+              size="icon-lg"
+              onClick={toggleFocus}
+              aria-label={focusMode ? "Exit POS mode" : "POS focus mode"}
+              title={focusMode ? "Exit POS mode" : "POS focus mode"}
+            >
+              {focusMode ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
+            </Button>
           </div>
           <div className="flex gap-2 overflow-x-auto">
             {[{ id: null, name: "All" }, ...usedCategories].map((c) => (
