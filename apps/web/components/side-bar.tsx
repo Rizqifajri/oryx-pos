@@ -151,6 +151,10 @@ export function AppSidebar() {
     userScope === "TENANT" && userPermissions.includes(PERMISSIONS.ORDER_LIST),
   )
 
+  // GLOBAL users see every group, so routes listed under both "Team
+  // Management" and "Administration" (/users, /roles) would render twice and
+  // both mark themselves active — dedupe to the first occurrence.
+  const seenHrefs = new Set<string>()
   const allowedGroups = navGroups
     .filter(
       (group) =>
@@ -164,8 +168,12 @@ export function AppSidebar() {
         if (item.feature && meData?.subscription && !meData.subscription.features.includes(item.feature)) {
           return false
         }
-        if (!item.permissions?.length) return true
-        return item.permissions.some((p) => userPermissions.includes(p))
+        if (item.permissions?.length && !item.permissions.some((p) => userPermissions.includes(p))) {
+          return false
+        }
+        if (seenHrefs.has(item.href)) return false
+        seenHrefs.add(item.href)
+        return true
       }),
     }))
     .filter((group) => group.items.length > 0)
