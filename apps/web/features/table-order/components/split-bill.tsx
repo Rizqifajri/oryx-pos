@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { CircleCheck, Clock, Loader2, Minus, Plus, QrCode, Store, Users } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 import {
@@ -79,7 +80,7 @@ export function SplitBillSheet({ view, open, onOpenChange }: { view: SessionView
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="public-menu mx-auto max-h-[92dvh] gap-0 overflow-y-auto rounded-t-pm-xl border-pm-line bg-pm-surface p-0 sm:bottom-6 sm:max-w-[560px] sm:rounded-pm-xl"
+        className="public-menu mx-auto max-h-[92dvh] gap-0 overflow-y-auto rounded-t-pm-xl border-pm-line bg-pm-surface p-0 sm:bottom-6 sm:max-w-140 sm:rounded-pm-xl"
       >
         {open && <SplitEditor view={view} onDone={() => onOpenChange(false)} />}
       </SheetContent>
@@ -132,7 +133,7 @@ function SplitEditor({ view, onDone }: { view: SessionView; onDone: () => void }
         toast.success(`Tagihan dibagi jadi ${count} bagian`)
         onDone()
       },
-      onError: (e) => toast.error(e.message),
+      onError: (e) => toastApiError(e),
     })
   }
 
@@ -345,7 +346,7 @@ export function SplitSharesPanel({ view }: { view: SessionView }) {
             disabled={cancel.isPending}
             onClick={() => cancel.mutate(undefined, {
               onSuccess: () => toast("Pembagian dibatalkan. Anda bisa memesan lagi."),
-              onError: (e) => toast.error(e.message),
+              onError: (e) => toastApiError(e),
             })}
             className="h-11 flex-1 rounded-full text-[13px] font-bold text-pm-danger"
           >
@@ -383,7 +384,7 @@ function ShareCard({ share, billId, itemName }: { share: BillShare; billId: stri
     if (inFlight) return openSnap(inFlight, () => setVerifying(true))
     pay.mutate({ billId, shareId: share.id }, {
       onSuccess: (res) => openSnap(res.payment, () => setVerifying(true)),
-      onError: (e) => toast.error(e.message),
+      onError: (e) => toastApiError(e),
     })
   }
 
@@ -422,7 +423,7 @@ function ShareCard({ share, billId, itemName }: { share: BillShare; billId: stri
             disabled={askCashier.isPending}
             onClick={() => askCashier.mutate("bill", {
               onSuccess: () => toast.success("Kasir akan datang ke meja"),
-              onError: (e) => toast.error(e.message),
+              onError: (e) => toastApiError(e),
             })}
             className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-pm-surface-muted text-[12px] font-bold"
           >

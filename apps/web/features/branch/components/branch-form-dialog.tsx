@@ -4,7 +4,7 @@ import { useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -60,7 +60,7 @@ export function BranchFormDialog({ open, onOpenChange, editTarget }: Props) {
   function onSubmit({ copyMenu, ...values }: BranchValues) {
     // Empty slug → the API derives one from the master slug + branch name.
     const payload = { ...values, slug: values.slug || undefined }
-    const done = { onSuccess: () => onOpenChange(false), onError: (e: Error) => toast.error(e.message) }
+    const done = { onSuccess: () => onOpenChange(false), onError: (e: Error) => toastApiError(e) }
     if (isEdit) update({ id: editTarget.id, ...payload }, done)
     else create({ ...payload, copyMenu }, done)
   }

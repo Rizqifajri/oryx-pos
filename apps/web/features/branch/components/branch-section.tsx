@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Pencil, Plus, Trash2 } from "lucide-react"
-import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -87,7 +87,7 @@ export function BranchSection() {
                       onChange={(e) =>
                         updateBranch(
                           { id: branch.id, name: branch.name, isOpen: e.target.checked },
-                          { onError: (err) => toast.error(err.message) },
+                          { onError: (err) => toastApiError(err) },
                         )
                       }
                     />
@@ -134,7 +134,7 @@ export function BranchSection() {
           if (deleteTarget) {
             deleteBranch(deleteTarget, {
               onSuccess: () => setDeleteTarget(null),
-              onError: (e) => toast.error(e.message),
+              onError: (e) => toastApiError(e),
             })
           }
         }}

@@ -31,6 +31,7 @@ const schema = z.object({
   EMAIL_TEMPLATE_ID_RESET_PASSWORD: z.string().min(1).optional(),
   EMAIL_TEMPLATE_ID_FORGOT_PASSWORD: z.string().min(1).optional(),
   EMAIL_TEMPLATE_ID_INVITATION: z.string().min(1).optional(),
+  SUBSCRIPTION_NOTIFY_EMAIL: z.string().min(1).optional(),
 });
 
 export const env = schema.parse(process.env);

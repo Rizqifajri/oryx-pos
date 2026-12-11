@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { Plus, Trash2, Users, QrCode, Receipt, Lock, XCircle, ArrowRightLeft, Pencil } from "lucide-react"
 import { toast } from "sonner"
 
+import { toastApiError } from "@/lib/api-error"
 import { useTables, useDeleteTable, useUpdateTableStatus } from "../hooks/use-tables"
 import {
   useActiveSessions,
@@ -17,13 +18,13 @@ import {
   useUnlockSessionBill,
   useUpdateMyTenant,
 } from "../hooks/use-table-sessions"
+import { useFeature } from "@/features/subscription/hooks/use-subscription"
 import { TableFormDialog } from "./table-form-dialog"
 import { TableQrDialog } from "./table-qr-dialog"
 import { formatIdr } from "@/lib/format"
 import { BillDialog } from "./bill-dialog"
 import { MoveMergeDialog } from "./move-merge-dialog"
 import type { ActiveTableSession, Table, TableStatus } from "../types"
-import type { ApiError } from "@/lib/api"
 
 interface TableSectionProps {
   tenantId?: string | null
@@ -50,6 +51,7 @@ export function TableSection({ tenantId }: TableSectionProps = {}) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingTable, setEditingTable] = useState<Table | null>(null)
   const [qrTableId, setQrTableId] = useState<string | null>(null)
+  const { enabled: qrOrdering } = useFeature("qr_ordering")
   const [settling, setSettling] = useState<ActiveTableSession | null>(null)
   const [moving, setMoving] = useState<ActiveTableSession | null>(null)
 
@@ -85,11 +87,11 @@ export function TableSection({ tenantId }: TableSectionProps = {}) {
               { sessionId: session.id, force: true, reason: "voided by staff" },
               {
                 onSuccess: () => toast.success(`${session.tableName} session voided`),
-                onError: (e) => toast.error(e.message),
+                onError: (e) => toastApiError(e),
               },
             )
           } else if (error.code !== "UNPAID_ORDERS") {
-            toast.error(error.message)
+            toastApiError(error)
           }
         },
       },
@@ -113,7 +115,7 @@ export function TableSection({ tenantId }: TableSectionProps = {}) {
       await deleteTable(table.id)
       toast.success("Table deleted successfully")
     } catch (error) {
-      toast.error((error as ApiError).message || "Failed to delete table")
+      toastApiError(error, "Failed to delete table")
     }
   }
 
@@ -124,14 +126,14 @@ export function TableSection({ tenantId }: TableSectionProps = {}) {
       await updateStatus({ id: table.id, status: newStatus })
       toast.success(`Table ${table.name} is now ${STATUS_LABEL[newStatus].toLowerCase()}`)
     } catch (error) {
-      toast.error((error as ApiError).message || "Failed to update table status")
+      toastApiError(error, "Failed to update table status")
     }
   }
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-end gap-3">
-        <QrOrderingToggle />
+        {qrOrdering && <QrOrderingToggle />}
         <PermissionGuard permissions={PERMISSIONS.TABLE_CREATE}>
           <Button size="sm" onClick={handleCreate}>
             <Plus />
@@ -231,7 +233,7 @@ export function TableSection({ tenantId }: TableSectionProps = {}) {
                     onUnlock={(s) =>
                       unlockBill.mutate(s.id, {
                         onSuccess: () => toast.success(`${s.tableName} can order again`),
-                        onError: (e) => toast.error(e.message),
+                        onError: (e) => toastApiError(e),
                       })
                     }
                   />
@@ -244,15 +246,17 @@ export function TableSection({ tenantId }: TableSectionProps = {}) {
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-1">
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      title="Guest QR code"
-                      onClick={() => setQrTableId(table.id)}
-                    >
-                      <QrCode />
-                      <span className="sr-only">Guest QR code</span>
-                    </Button>
+                    {qrOrdering && (
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        title="Guest QR code"
+                        onClick={() => setQrTableId(table.id)}
+                      >
+                        <QrCode />
+                        <span className="sr-only">Guest QR code</span>
+                      </Button>
+                    )}
                     <PermissionGuard permissions={PERMISSIONS.TABLE_UPDATE}>
                       <Button
                         size="icon-sm"
@@ -393,7 +397,7 @@ function QrOrderingToggle() {
             { isOpen: e.target.checked },
             {
               onSuccess: (t) => toast.success(t.isOpen ? "QR ordering is open" : "QR ordering paused"),
-              onError: (err) => toast.error(err.message),
+              onError: (err) => toastApiError(err),
             },
           )
         }

@@ -10,6 +10,7 @@ import {
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { Public } from "../../common/decorators/public.decorator";
 import { RequirePermissions } from "../../common/decorators/require-permissions.decorator";
+import { RequireFeature } from "../../common/decorators/require-feature.decorator";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import type { UserContext } from "../../common/types/user-context";
 import {
@@ -53,6 +54,7 @@ export class PaymentController {
 
   // Create payment request for an order
   @Post("create")
+  @RequireFeature("online_payment")
   @RequirePermissions("transaction:create", "transaction:manage")
   async createPayment(
     @CurrentUser() user: UserContext,

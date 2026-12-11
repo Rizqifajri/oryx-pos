@@ -37,6 +37,8 @@ export type PublicTenant = {
   menuTheme?: MenuTheme | null
   /** The master's theme when this tenant is a branch (it inherits unset fields). */
   parentMenuTheme?: MenuTheme | null
+  /** Subscription features; missing on an old cached session = treat all as on. */
+  features?: string[]
 }
 
 export type PublicTable = { id: string; name: string }

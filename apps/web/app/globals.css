@@ -236,3 +236,17 @@
 @media (prefers-reduced-motion: reduce) {
     .kds-fade-in { animation: none; }
 }
+
+/* ─── POS focus mode ─────────────────────────────────────────────────────── */
+/* /pos?focus=1 hides the dashboard chrome so only the POS is visible.
+   PosDashboard sets [data-pos-focus] on <html> while the mode is on and also
+   tries native fullscreen — that needs a user gesture, so a plain refresh
+   keeps only this in-app focus mode (chrome still hidden). */
+html[data-pos-focus] [data-slot="sidebar"],
+html[data-pos-focus] [data-dashboard-header],
+html[data-pos-focus] [data-subscription-banner] {
+    display: none;
+}
+html[data-pos-focus] [data-pos-root] {
+    height: 100dvh;
+}

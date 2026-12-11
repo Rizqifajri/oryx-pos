@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useSearchParams } from "next/navigation"
 import { CircleAlert, CircleCheck } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -52,7 +53,7 @@ function LoginFormInner() {
       { email },
       {
         onSuccess: () => toast.success("Verification email sent. Check your inbox."),
-        onError: (err) => toast.error(err.message || "Failed to resend verification email"),
+        onError: (err) => toastApiError(err, "Failed to resend verification email"),
       },
     )
   }

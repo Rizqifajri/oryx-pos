@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Fingerprint, ShieldCheck, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -36,8 +37,7 @@ export function DevicesTab() {
           toast.success("Biometric device registered")
           setDeviceName("")
         },
-        onError: (err) =>
-          toast.error(err.message || "Failed to register biometric passkey"),
+        onError: (err) => toastApiError(err, "Failed to register biometric passkey"),
       },
     )
   }
@@ -107,7 +107,7 @@ export function DevicesTab() {
                   onClick={() =>
                     deletePasskey.mutate(pk.id, {
                       onSuccess: () => toast.success("Passkey removed"),
-                      onError: (err) => toast.error(err.message),
+                      onError: (err) => toastApiError(err),
                     })
                   }
                 >

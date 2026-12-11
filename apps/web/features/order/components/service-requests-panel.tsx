@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { ArrowRightLeft, BellRing, Check, GlassWater, ReceiptText, UtensilsCrossed } from "lucide-react"
-import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { Button } from "@/components/ui/button"
 import { PermissionGuard } from "@/components/guards"
 import { minutesAgo } from "@/lib/format"
@@ -54,7 +54,7 @@ export function ServiceRequestsPanel({ tenantId }: { tenantId?: string | null })
                   className="h-7"
                   disabled={handle.isPending}
                   onClick={() =>
-                    handle.mutate(request.id, { onError: (e) => toast.error(e.message) })
+                    handle.mutate(request.id, { onError: (e) => toastApiError(e) })
                   }
                 >
                   <Check className="mr-1 size-3.5" /> Done

@@ -7,9 +7,13 @@ import type {
   FeedbackQueryInput,
 } from "./feedback.schema";
 
+import { SubscriptionService } from "../subscription/subscription.service";
 @Injectable()
 export class FeedbackService {
-  constructor(private readonly feedbackRepo: FeedbackRepository) {}
+  constructor(
+    private readonly feedbackRepo: FeedbackRepository,
+    private readonly subscriptions: SubscriptionService,
+  ) {}
 
   async createFeedback(
     data: CreateFeedbackInput,
@@ -19,6 +23,7 @@ export class FeedbackService {
     if (!tenantId) {
       throw new AppError("Tenant ID is required for feedback", 400);
     }
+    await this.subscriptions.assertFeature(tenantId, "feedback", "Ulasan belum tersedia di restoran ini.");
 
     return await this.feedbackRepo.createFeedback({
       ...data,

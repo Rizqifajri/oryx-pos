@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-export const PLAN_CODES = ["starter", "pro", "business"] as const;
-
 export const registerSchema = z.object({
   name: z.string().min(2).max(100).trim(),
   email: z.string().email().toLowerCase().trim(),
@@ -22,7 +20,8 @@ export const registerSchema = z.object({
   country: z.string().regex(/^[A-Z]{2}$/, "Country must be an ISO-2 code"),
   province: z.string().min(1).max(100).trim(),
   city: z.string().min(1).max(100).trim(),
-  plan: z.enum(PLAN_CODES),
+  // A public plan code from the plans table (checked in AuthService.register).
+  plan: z.string().trim().min(1).max(40),
 });
 
 export const loginSchema = z.object({

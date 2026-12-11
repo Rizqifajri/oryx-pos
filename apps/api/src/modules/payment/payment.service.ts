@@ -15,6 +15,7 @@ import { snapClient } from "./payment.config";
 import { PaymentRepository } from "./payment.repository";
 import type { MidtransWebhookPayload } from "./payment.schema";
 
+import { SubscriptionService } from "../subscription/subscription.service";
 @Injectable()
 export class PaymentService {
   constructor(
@@ -25,6 +26,7 @@ export class PaymentService {
     private readonly transactionRepo: TransactionRepository,
     private readonly billService: BillService,
     private readonly splitService: SplitService,
+    private readonly subscriptions: SubscriptionService,
   ) {}
 
   /**
@@ -35,6 +37,8 @@ export class PaymentService {
     // Get order with full details
     const order = await this.orderRepo.findOrderById(orderId);
     if (!order) throw new AppError("Order not found", 404);
+
+    await this.subscriptions.assertFeature(order.tenantId, "online_payment");
 
     // Guest QR orders are paid together through the table bill.
     if (order.sessionId) {

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react"
 import { ArrowDown, ArrowUp, ImageIcon, LayoutGrid, Loader2, Palette, RotateCcw, Trash2, Type, TriangleAlert } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -101,7 +102,7 @@ export function MenuDesignPage() {
           setDraft(null)
           toast.success("Menu design saved. Open guest menus update right away.")
         },
-        onError: (err) => toast.error(err.message),
+        onError: (err) => toastApiError(err),
       },
     )
   }
@@ -369,7 +370,7 @@ function UploadButton({
     try {
       onUploaded(await uploadMenuImage(file, "/uploads/branding"))
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload failed")
+      toastApiError(err, "Upload failed")
     } finally {
       setUploading(false)
     }

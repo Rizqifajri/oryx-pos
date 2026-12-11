@@ -4,9 +4,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import gsap from "gsap"
+import type { FeatureKey } from "@/features/subscription/types"
 import type { LucideIcon } from "lucide-react"
 import {
   BookOpen,
+  CreditCard,
+  Inbox,
+  Package2,
   Palette,
   CalendarCheck,
   ChefHat,
@@ -59,6 +63,8 @@ interface NavItem {
   icon: LucideIcon
   /** Empty = visible to all authenticated dashboard users */
   permissions?: Permission[]
+  /** Hidden when the tenant's subscription doesn't include it. */
+  feature?: FeatureKey
 }
 
 interface NavGroup {
@@ -85,23 +91,23 @@ const navGroups: NavGroup[] = [
       { title: "POS Cashier", href: "/pos", icon: Monitor, permissions: [PERMISSIONS.ORDER_CREATE, PERMISSIONS.ORDER_MANAGE] },
       { title: "Tables", href: "/tables", icon: LayoutGrid, permissions: [PERMISSIONS.TABLE_LIST] },
       { title: "Orders", href: "/order", icon: ShoppingCart, permissions: [PERMISSIONS.ORDER_LIST] },
-      { title: "Kitchen TV", href: "/kitchen", icon: ChefHat, permissions: [PERMISSIONS.ORDER_LIST] },
+      { title: "Kitchen TV", href: "/kitchen", icon: ChefHat, permissions: [PERMISSIONS.ORDER_LIST], feature: "kitchen_display" },
       { title: "Payments", href: "/payments", icon: Wallet, permissions: [PERMISSIONS.TRANSACTION_LIST] },
       { title: "Products", href: "/menu", icon: BookOpen, permissions: [PERMISSIONS.MENU_LIST] },
-      { title: "Guest Menu Design", href: "/menu-design", icon: Palette, permissions: [PERMISSIONS.TENANT_MANAGE_OWN] },
-      { title: "Inventory", href: "/inventory", icon: Package, permissions: [PERMISSIONS.MENU_LIST] },
-      { title: "Feedbacks", href: "/feedbacks", icon: MessageSquareHeart },
+      { title: "Guest Menu Design", href: "/menu-design", icon: Palette, permissions: [PERMISSIONS.TENANT_MANAGE_OWN], feature: "menu_design" },
+      { title: "Inventory", href: "/inventory", icon: Package, permissions: [PERMISSIONS.MENU_LIST], feature: "inventory" },
+      { title: "Feedbacks", href: "/feedbacks", icon: MessageSquareHeart, feature: "feedback" },
     ],
   },
   {
     label: "Attendance",
     scopes: ["TENANT"],
     items: [
-      { title: "Clock In", href: "/attendance/clock", icon: Fingerprint, permissions: [PERMISSIONS.ATTENDANCE_CLOCK] },
-      { title: "Records", href: "/attendance", icon: CalendarCheck, permissions: [PERMISSIONS.ATTENDANCE_CLOCK, PERMISSIONS.ATTENDANCE_LIST] },
-      { title: "Shifts", href: "/attendance/shifts", icon: Clock, permissions: [PERMISSIONS.SHIFT_LIST, PERMISSIONS.ATTENDANCE_CLOCK] },
-      { title: "Devices", href: "/attendance/devices", icon: MonitorSmartphone, permissions: [PERMISSIONS.ATTENDANCE_CLOCK, PERMISSIONS.ATTENDANCE_MANAGE] },
-      { title: "Rules", href: "/attendance/rules", icon: SlidersHorizontal, permissions: [PERMISSIONS.ATTENDANCE_MANAGE] },
+      { title: "Clock In", href: "/attendance/clock", icon: Fingerprint, permissions: [PERMISSIONS.ATTENDANCE_CLOCK], feature: "attendance" },
+      { title: "Records", href: "/attendance", icon: CalendarCheck, permissions: [PERMISSIONS.ATTENDANCE_CLOCK, PERMISSIONS.ATTENDANCE_LIST], feature: "attendance" },
+      { title: "Shifts", href: "/attendance/shifts", icon: Clock, permissions: [PERMISSIONS.SHIFT_LIST, PERMISSIONS.ATTENDANCE_CLOCK], feature: "attendance" },
+      { title: "Devices", href: "/attendance/devices", icon: MonitorSmartphone, permissions: [PERMISSIONS.ATTENDANCE_CLOCK, PERMISSIONS.ATTENDANCE_MANAGE], feature: "attendance" },
+      { title: "Rules", href: "/attendance/rules", icon: SlidersHorizontal, permissions: [PERMISSIONS.ATTENDANCE_MANAGE], feature: "attendance" },
     ],
   },
   {
@@ -110,7 +116,8 @@ const navGroups: NavGroup[] = [
     items: [
       { title: "Users", href: "/users", icon: Users, permissions: [PERMISSIONS.USER_LIST] },
       { title: "Roles", href: "/roles", icon: ShieldCheck, permissions: [PERMISSIONS.ROLE_LIST] },
-      { title: "Branches", href: "/branches", icon: Store, permissions: [PERMISSIONS.BRANCH_LIST] },
+      { title: "Branches", href: "/branches", icon: Store, permissions: [PERMISSIONS.BRANCH_LIST], feature: "branches" },
+      { title: "Subscription", href: "/subscription", icon: CreditCard, permissions: [PERMISSIONS.TENANT_MANAGE_OWN] },
     ],
   },
   {
@@ -122,6 +129,9 @@ const navGroups: NavGroup[] = [
       { title: "Default Roles", href: "/default-roles", icon: ShieldCheck, permissions: [PERMISSIONS.ROLE_LIST] },
       { title: "Permissions", href: "/permissions", icon: Lock, permissions: [PERMISSIONS.PERMISSION_LIST] },
       { title: "Tenants", href: "/tenants", icon: Building2, permissions: [PERMISSIONS.TENANT_LIST] },
+      { title: "Subscriptions", href: "/admin/subscriptions", icon: CreditCard, permissions: [PERMISSIONS.TENANT_LIST] },
+      { title: "Plan Requests", href: "/admin/subscription-requests", icon: Inbox, permissions: [PERMISSIONS.TENANT_LIST] },
+      { title: "Plans", href: "/admin/plans", icon: Package2, permissions: [PERMISSIONS.TENANT_LIST] },
     ],
   },
 ]
@@ -141,6 +151,10 @@ export function AppSidebar() {
     userScope === "TENANT" && userPermissions.includes(PERMISSIONS.ORDER_LIST),
   )
 
+  // GLOBAL users see every group, so routes listed under both "Team
+  // Management" and "Administration" (/users, /roles) would render twice and
+  // both mark themselves active — dedupe to the first occurrence.
+  const seenHrefs = new Set<string>()
   const allowedGroups = navGroups
     .filter(
       (group) =>
@@ -151,8 +165,15 @@ export function AppSidebar() {
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => {
-        if (!item.permissions?.length) return true
-        return item.permissions.some((p) => userPermissions.includes(p))
+        if (item.feature && meData?.subscription && !meData.subscription.features.includes(item.feature)) {
+          return false
+        }
+        if (item.permissions?.length && !item.permissions.some((p) => userPermissions.includes(p))) {
+          return false
+        }
+        if (seenHrefs.has(item.href)) return false
+        seenHrefs.add(item.href)
+        return true
       }),
     }))
     .filter((group) => group.items.length > 0)

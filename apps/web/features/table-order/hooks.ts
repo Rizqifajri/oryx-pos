@@ -239,3 +239,9 @@ export function useMenuTheme() {
     [tenant.parentMenuTheme, tenant.menuTheme],
   )
 }
+
+/** Whether the restaurant's plan includes a guest-facing feature (split bill, online payment, feedback). */
+export function useGuestFeature(feature: "split_bill" | "online_payment" | "feedback") {
+  const tenant = useLiveTenant()
+  return !tenant.features || tenant.features.includes(feature)
+}

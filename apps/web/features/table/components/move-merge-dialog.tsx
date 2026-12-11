@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -58,7 +59,7 @@ export function MoveMergeDialog({
             toast.success(`${session.tableName} moved to ${to?.name}`)
             close()
           },
-          onError: (e) => toast.error(e.message),
+          onError: (e) => toastApiError(e),
         },
       )
     } else {
@@ -70,7 +71,7 @@ export function MoveMergeDialog({
             toast.success(`${session.tableName} merged into ${into?.tableName}`)
             close()
           },
-          onError: (e) => toast.error(e.message),
+          onError: (e) => toastApiError(e),
         },
       )
     }

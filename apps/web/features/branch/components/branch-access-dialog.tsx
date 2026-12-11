@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -73,7 +74,7 @@ export function BranchAccessDialog({ user, onOpenChange }: Props) {
                     toast.success("Branch access saved")
                     close(false)
                   },
-                  onError: (e) => toast.error(e.message),
+                  onError: (e) => toastApiError(e),
                 },
               )
             }

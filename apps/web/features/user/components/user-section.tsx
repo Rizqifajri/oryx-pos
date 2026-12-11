@@ -11,6 +11,7 @@ import { PermissionGuard } from "@/components/guards"
 import { PERMISSIONS } from "@/constants/permissions"
 import { cn } from "@/lib/utils"
 import type { ApiError } from "@/lib/api"
+import { toastApiError } from "@/lib/api-error"
 import { useRoles } from "@/features/role/hooks/use-roles"
 import { withinOwnAccess } from "@/features/role/lib/access"
 import { useMe } from "@/features/auth/hooks/use-me"
@@ -211,7 +212,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
                                     })
                                   }
                                 },
-                                onError: (err) => toast.error(err.message || "Failed to resend invite"),
+                                onError: (err) => toastApiError(err, "Failed to resend invite"),
                               })
                             }
                           >
@@ -270,7 +271,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
         isPending={deleting}
         onConfirm={() => {
           if (deleteTarget) {
-            deleteUser(deleteTarget, { onSuccess: () => setDeleteTarget(null), onError: (e) => toast.error(e.message) })
+            deleteUser(deleteTarget, { onSuccess: () => setDeleteTarget(null), onError: (e) => toastApiError(e) })
           }
         }}
       />

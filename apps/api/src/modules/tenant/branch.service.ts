@@ -21,6 +21,7 @@ import type {
  * tenant's users manage them (one level: a branch has no branches), and they
  * work inside a branch by sending X-Tenant-Id (see JwtAuthGuard).
  */
+import { SubscriptionService } from "../subscription/subscription.service";
 @Injectable()
 export class BranchService {
   constructor(
@@ -29,6 +30,7 @@ export class BranchService {
     private readonly roleRepo: RoleRepository,
     private readonly userRepo: UserRepository,
     private readonly events: SessionEventsService,
+    private readonly subscriptions: SubscriptionService,
   ) {}
 
   private async requireMaster(ctx: UserContext) {
@@ -59,7 +61,14 @@ export class BranchService {
   }
 
   async createBranch(ctx: UserContext, input: CreateBranchInput) {
+    await this.subscriptions.assertWithinLimit(ctx, "maxBranches");
     const master = await this.requireMaster(ctx);
+
+    // The branch starts empty, so the whole master catalog must fit the plan's
+    // per-outlet menu limit — otherwise the copy silently blows through it.
+    if (input.copyMenu) {
+      await this.subscriptions.assertMenuCopyFits(ctx, master.id);
+    }
 
     const base = `${master.slug}-${generateSlug(input.name)}`;
     const slug = await findFreeSlug(input.slug || base, base, (s) =>
@@ -156,9 +165,17 @@ export class BranchService {
       throw new AppError("One or more branches not found", 400);
     }
 
+    // Each branch gets its own per-outlet menu limit; only new copies count.
+    const ent = await this.subscriptions.getEntitlement(master.id);
+    const menuIds = [...new Set(input.menuIds)];
+    for (const branchId of branchIds) {
+      const missing = await this.tenantRepo.countMissingCopies(branchId, menuIds);
+      await this.subscriptions.assertOutletHeadroom(ent, "maxMenus", branchId, missing);
+    }
+
     const result = await this.tenantRepo.pushMenus(
       master.id,
-      [...new Set(input.menuIds)],
+      menuIds,
       [...new Set(input.branchIds)],
     );
     if (!result) {

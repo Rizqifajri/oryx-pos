@@ -18,13 +18,14 @@ import {
   FieldSet,
 } from "@/components/ui/field"
 import { cn } from "@/lib/utils"
+import { usePublicPlans } from "@/features/subscription/hooks/use-subscription"
+import { FEATURE_LABELS, formatRupiah, type Plan } from "@/features/subscription/types"
 
 import {
   BUSINESS_TYPES,
   COUNTRIES,
   DEFAULT_COUNTRY,
   PASSWORD_RULES,
-  PLANS,
   registerSchema,
   STEP_FIELDS,
   toRegisterPayload,
@@ -38,6 +39,16 @@ const STEPS = [
   { title: "Location", description: "Where is your business located?" },
   { title: "Package", description: "Pick the package that fits your business." },
 ]
+
+/** Quota lines first, then the plan's features, for the plan cards. */
+function planHighlights(plan: Plan) {
+  const { maxBranches, maxTables } = plan.limits
+  return [
+    maxBranches ? `Up to ${maxBranches + 1} outlets` : "1 outlet",
+    maxTables == null ? "Unlimited tables" : `Up to ${maxTables} tables`,
+    ...plan.features.map((f) => FEATURE_LABELS[f]),
+  ]
+}
 
 export function RegisterForm() {
   const { mutate: registerUser, isPending, error } = useRegister()
@@ -55,6 +66,7 @@ export function RegisterForm() {
     defaultValues: { country: DEFAULT_COUNTRY },
   })
 
+  const { data: plans = [], isLoading: plansLoading } = usePublicPlans()
   const [password = "", businessType, selectedPlan] = useWatch({
     control,
     name: ["password", "businessType", "plan"],
@@ -346,8 +358,13 @@ export function RegisterForm() {
         {step === 2 && (
           <FieldSet>
             <FieldLegend className="sr-only">Package</FieldLegend>
+            <p className="text-sm text-muted-foreground">
+              Start with a 14-day free trial. The Oryx team will contact you to activate your plan and send the invoice.
+            </p>
             <div className="grid gap-3">
-              {PLANS.map((plan) => {
+              {plansLoading &&
+                Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-28 animate-pulse bg-muted" />)}
+              {plans.map((plan) => {
                 const selected = selectedPlan === plan.code
                 return (
                   <label
@@ -369,22 +386,15 @@ export function RegisterForm() {
                     </span>
                     <div className="flex-1 space-y-2">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                        <span className="flex items-center gap-2 font-semibold">
-                          {plan.name}
-                          {"popular" in plan && (
-                            <span className="bg-primary px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-foreground">
-                              Most popular
-                            </span>
-                          )}
-                        </span>
+                        <span className="flex items-center gap-2 font-semibold">{plan.name}</span>
                         <span className="text-sm">
-                          <span className="font-semibold">{plan.price}</span>
+                          <span className="font-semibold">{formatRupiah(plan.priceMonthly)}</span>
                           <span className="text-muted-foreground"> / month</span>
                         </span>
                       </div>
-                      <p className="text-sm text-muted-foreground">{plan.description}</p>
+                      {plan.description && <p className="text-sm text-muted-foreground">{plan.description}</p>}
                       <ul className="grid gap-1 text-sm sm:grid-cols-2">
-                        {plan.features.map((f) => (
+                        {planHighlights(plan).map((f) => (
                           <li key={f} className="flex items-center gap-1.5">
                             <Check className="size-3.5 text-green-600" aria-hidden />
                             {f}

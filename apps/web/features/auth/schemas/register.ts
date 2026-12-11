@@ -37,30 +37,6 @@ export const PASSWORD_RULES = [
 
 // shortcut: hardcoded placeholder packages/prices, move to the API when pricing is real.
 // Codes must match PLAN_CODES in apps/api/src/modules/auth/auth.schema.ts.
-export const PLANS = [
-  {
-    code: "starter",
-    name: "Starter",
-    price: "Rp 99.000",
-    description: "For a single small outlet getting started.",
-    features: ["1 outlet", "Up to 10 tables", "QR menu ordering"],
-  },
-  {
-    code: "pro",
-    name: "Pro",
-    price: "Rp 249.000",
-    description: "Everything a busy restaurant needs.",
-    features: ["1 outlet", "Unlimited tables", "Kitchen display", "Split bill"],
-    popular: true,
-  },
-  {
-    code: "business",
-    name: "Business",
-    price: "Rp 499.000",
-    description: "For groups running several outlets.",
-    features: ["Multiple outlets", "Everything in Pro", "Priority support"],
-  },
-] as const
 
 const registerFields = z.object({
   name: z
@@ -107,10 +83,8 @@ const registerFields = z.object({
     .refine((v) => !!countryCodeOf(v), "Pick a country from the list"),
   province: z.string().trim().min(1, "Province is required"),
   city: z.string().trim().min(1, "City is required"),
-  plan: z.enum(
-    PLANS.map((p) => p.code),
-    "Choose a package"
-  ),
+  // A public plan code from GET /public/plans.
+  plan: z.string().min(1, "Choose a package"),
 })
 
 export const registerSchema = registerFields.refine(

@@ -8,3 +8,4 @@
 export { PermissionGuard, AnyPermissionGuard } from "./permission-guard"
 export { RequirePermission } from "./require-permission"
 export { AccessDenied } from "./access-denied"
+export { RequireFeature } from "./require-feature"

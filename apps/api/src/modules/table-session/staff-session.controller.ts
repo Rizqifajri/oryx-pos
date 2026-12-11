@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { RequirePermissions } from "../../common/decorators/require-permissions.decorator";
+import { RequireFeature } from "../../common/decorators/require-feature.decorator";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import type { UserContext } from "../../common/types/user-context";
 import { StaffSessionService } from "./staff-session.service";
@@ -64,6 +65,7 @@ export class StaffSessionController {
   }
 
   @Post(":id/split")
+  @RequireFeature("split_bill")
   @RequirePermissions("transaction:manage", "transaction:create")
   async split(
     @CurrentUser() user: UserContext,
@@ -75,6 +77,7 @@ export class StaffSessionController {
   }
 
   @Post(":id/split/cancel")
+  @RequireFeature("split_bill")
   @RequirePermissions("transaction:manage", "transaction:create")
   async cancelSplit(
     @CurrentUser() user: UserContext,
@@ -85,6 +88,7 @@ export class StaffSessionController {
   }
 
   @Post(":id/shares/:shareId/pay")
+  @RequireFeature("split_bill")
   @RequirePermissions("transaction:manage", "transaction:create")
   async payShare(
     @CurrentUser() user: UserContext,

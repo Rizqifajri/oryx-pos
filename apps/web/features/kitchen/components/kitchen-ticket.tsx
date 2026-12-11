@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { Check, ChefHat, ShoppingBag, UtensilsCrossed } from "lucide-react"
-import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { cn } from "@/lib/utils"
 import { PermissionGuard } from "@/components/guards"
 import { PERMISSIONS } from "@/constants/permissions"
@@ -124,7 +124,7 @@ function AdvanceButton({ order, settings }: { order: Order; settings: KitchenSet
       return
     }
     setArmed(false)
-    advance().catch((e: Error) => toast.error(e.message))
+    advance().catch((e: Error) => toastApiError(e))
   }
 
   return (

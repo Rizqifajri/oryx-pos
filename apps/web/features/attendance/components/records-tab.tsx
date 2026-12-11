@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { AlertTriangle, Clock, MapPin, Pencil, Users } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -342,7 +343,7 @@ export function RecordsTab({ canManage }: RecordsTabProps) {
                       toast.success("Attendance record updated")
                       setEditing(null)
                     },
-                    onError: (err) => toast.error(err.message),
+                    onError: (err) => toastApiError(err),
                   },
                 )
               }}

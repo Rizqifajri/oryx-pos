@@ -20,6 +20,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { toastApiError } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 
 import { useCategories } from "../hooks/use-categories";
@@ -104,10 +105,10 @@ export function MenuFormDialog({
     if (isEdit) {
       update(
         { id: editTarget.id, ...payload },
-        { onSuccess: () => onOpenChange(false) },
+        { onSuccess: () => onOpenChange(false), onError: (e) => toastApiError(e) },
       );
     } else {
-      create(payload, { onSuccess: () => onOpenChange(false) });
+      create(payload, { onSuccess: () => onOpenChange(false), onError: (e) => toastApiError(e) });
     }
   }
 

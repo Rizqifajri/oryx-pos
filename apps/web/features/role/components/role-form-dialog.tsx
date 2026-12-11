@@ -29,6 +29,7 @@ import { useMe } from "@/features/auth/hooks/use-me"
 import { getActiveTenantId } from "@/lib/api"
 
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 
 import { useCreateRole, useUpdateRole } from "../hooks/use-roles"
 import { useCreateRolePreset, useUpdateRolePreset } from "../hooks/use-role-presets"
@@ -260,7 +261,7 @@ export function RoleFormDialog({ open, onOpenChange, editTarget, filterTenantId,
           toast.success("Default role saved and applied to every tenant")
           onOpenChange(false)
         },
-        onError: (e: Error) => toast.error(e.message),
+        onError: (e: Error) => toastApiError(e),
       }
       if (preset) updatePreset({ key: preset.key, ...payload }, done)
       else createPreset({ key: values.key || toPresetKey(values.name), ...payload }, done)

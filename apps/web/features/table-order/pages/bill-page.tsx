@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { CircleCheck, Clock, Loader2, QrCode, ReceiptText, Store, Users } from "lucide-react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { cn } from "@/lib/utils"
 import { formatClock, formatRupiah, orderRef, tableLabel } from "../format"
 import {
@@ -12,6 +13,7 @@ import {
   useCreateBillPayment,
   useLockBill,
   usePaymentStatus,
+  useGuestFeature,
   useSessionView,
 } from "../hooks"
 import { useGuest } from "../session-context"
@@ -49,6 +51,7 @@ export function BillPage() {
 
 function OpenBill({ view }: { view: SessionView }) {
   const { basePath } = useGuest()
+  const canReview = useGuestFeature("feedback")
   const rounds = view.orders
   const billable = rounds.filter((o) => o.status !== "CANCELED")
 
@@ -84,7 +87,7 @@ function OpenBill({ view }: { view: SessionView }) {
         <>
           <Charges bill={view.bill} />
           {view.bill.splitMode ? <SplitSharesPanel view={view} /> : <PaymentPanel view={view} />}
-          {rounds.some((o) => o.status === "COMPLETED") && (
+          {canReview && rounds.some((o) => o.status === "COMPLETED") && (
             <FeedbackCard
               className="mt-3"
               orderItems={rounds
@@ -141,7 +144,7 @@ function RoundCard({ order, index, canCancel }: { order: SessionOrder; index: nu
                 onClick={() =>
                   cancel.mutate(order.id, {
                     onSuccess: () => toast.success("Pesanan dibatalkan"),
-                    onError: (e) => toast.error(e.message),
+                    onError: (e) => toastApiError(e),
                     onSettled: () => setConfirming(false),
                   })
                 }
@@ -201,6 +204,8 @@ function PaymentPanel({ view }: { view: SessionView }) {
   const cancel = useCancelBillPayment()
   const [verifying, setVerifying] = useState(false)
   const [splitOpen, setSplitOpen] = useState(false)
+  const canPayOnline = useGuestFeature("online_payment")
+  const canSplit = useGuestFeature("split_bill")
 
   const pendingOnline =
     bill.status === "locked" && bill.paymentMethod === "online" && bill.payment?.status === "pending"
@@ -231,7 +236,7 @@ function PaymentPanel({ view }: { view: SessionView }) {
       if (method === "online" && result.payment) openSnap(result.payment)
       if (method === "cashier") toast.success("Kasir akan datang membawa tagihan")
     } catch (error) {
-      toast.error((error as Error).message)
+      toastApiError(error)
     }
   }
 
@@ -240,7 +245,7 @@ function PaymentPanel({ view }: { view: SessionView }) {
     setVerifying(false)
     cancel.mutate(bill.id, {
       onSuccess: () => toast("Pembayaran dibatalkan. Anda bisa memesan lagi."),
-      onError: (e) => toast.error(e.message),
+      onError: (e) => toastApiError(e),
     })
   }
 
@@ -249,9 +254,11 @@ function PaymentPanel({ view }: { view: SessionView }) {
       <PanelShell icon={<Store className="size-5" aria-hidden />} title="Menunggu kasir">
         <p>Staf kami akan datang ke meja membawa tagihan. Bayar tunai, kartu, atau QRIS kasir.</p>
         <div className="mt-3 flex gap-2">
-          <SecondaryButton onClick={() => void start("online")} disabled={busy}>
-            Bayar online saja
-          </SecondaryButton>
+          {canPayOnline && (
+            <SecondaryButton onClick={() => void start("online")} disabled={busy}>
+              Bayar online saja
+            </SecondaryButton>
+          )}
           <SecondaryButton onClick={cancelPayment} disabled={busy}>
             Batalkan
           </SecondaryButton>
@@ -306,18 +313,31 @@ function PaymentPanel({ view }: { view: SessionView }) {
           Sebagian pesanan masih disiapkan. Anda tetap bisa membayar sekarang.
         </p>
       )}
-      <PrimaryButton disabled={busy} onClick={() => void start("online")} className="w-full">
-        {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <QrCode className="size-4" aria-hidden />}
-        Bayar Sekarang · {formatRupiah(bill.totalAmount)}
-      </PrimaryButton>
-      <div className="flex gap-2">
-        <SecondaryButton disabled={busy} onClick={() => void start("cashier")}>
-          <Store className="size-4" aria-hidden /> Bayar di Kasir
-        </SecondaryButton>
-        <SecondaryButton disabled={busy} onClick={() => setSplitOpen(true)}>
-          <Users className="size-4" aria-hidden /> Bagi tagihan
-        </SecondaryButton>
-      </div>
+      {canPayOnline ? (
+        <PrimaryButton disabled={busy} onClick={() => void start("online")} className="w-full">
+          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <QrCode className="size-4" aria-hidden />}
+          Bayar Sekarang · {formatRupiah(bill.totalAmount)}
+        </PrimaryButton>
+      ) : (
+        <PrimaryButton disabled={busy} onClick={() => void start("cashier")} className="w-full">
+          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Store className="size-4" aria-hidden />}
+          Bayar di Kasir · {formatRupiah(bill.totalAmount)}
+        </PrimaryButton>
+      )}
+      {(canPayOnline || canSplit) && (
+        <div className="flex gap-2">
+          {canPayOnline && (
+            <SecondaryButton disabled={busy} onClick={() => void start("cashier")}>
+              <Store className="size-4" aria-hidden /> Bayar di Kasir
+            </SecondaryButton>
+          )}
+          {canSplit && (
+            <SecondaryButton disabled={busy} onClick={() => setSplitOpen(true)}>
+              <Users className="size-4" aria-hidden /> Bagi tagihan
+            </SecondaryButton>
+          )}
+        </div>
+      )}
       <p className="text-center text-[11px] leading-[15px] text-pm-muted">
         Satu tagihan untuk semua tamu di meja ini. Setelah pembayaran dimulai, pesanan baru dijeda.
       </p>
@@ -340,6 +360,7 @@ const METHOD_LABEL: Record<string, string> = {
 
 function Receipt({ view }: { view: SessionView }) {
   const { guest, reopen } = useGuest()
+  const canReview = useGuestFeature("feedback")
   const { bill } = view
   const paidOrders = view.orders.filter((o) => o.status !== "CANCELED")
   const items = paidOrders.flatMap((o) => o.items)
@@ -393,10 +414,12 @@ function Receipt({ view }: { view: SessionView }) {
         )}
       </section>
 
-      <FeedbackCard
-        className="mt-3"
-        orderItems={items.map((i) => ({ menuId: i.menuId, menuName: i.menuName }))}
-      />
+      {canReview && (
+        <FeedbackCard
+          className="mt-3"
+          orderItems={items.map((i) => ({ menuId: i.menuId, menuName: i.menuName }))}
+        />
+      )}
 
       <p className="text-center text-[14px] font-semibold">Terima kasih! Sampai jumpa lagi.</p>
       {view.session.status === "closed" && (

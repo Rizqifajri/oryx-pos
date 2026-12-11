@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
+import { toastApiError } from "@/lib/api-error"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -57,7 +58,7 @@ function NextStatusButton({ order }: { order: Order }) {
         size="sm"
         variant={step === "start" ? "outline" : "default"}
         disabled={isPending}
-        onClick={() => advance().catch((e: Error) => toast.error(e.message))}
+        onClick={() => advance().catch((e: Error) => toastApiError(e))}
       >
         {isPending && step === "complete" ? "Processing..." : STEP_LABEL[step]}
       </Button>

@@ -8,6 +8,7 @@ import { assertGlobalScope } from "../../common/utils/assert-permission";
 import { findFreeSlug, generateSlug } from "../../common/utils/slug";
 import { DRIZZLE } from "../../database/database.module";
 import { RoleRepository } from "../role/role.repository";
+import { SubscriptionService } from "../subscription/subscription.service";
 import { TenantRepository } from "./tenant.repository";
 import type { MenuTheme } from "@dio-sys-be/db/schema";
 import type { CreateTenantInput, UpdateTenantInput } from "./tenant.schema";
@@ -19,6 +20,7 @@ export class TenantService {
     private readonly roleRepo: RoleRepository,
     private readonly tenantRepo: TenantRepository,
     private readonly events: SessionEventsService,
+    private readonly subscriptions: SubscriptionService,
   ) {}
 
   async listTenants(ctx: UserContext) {
@@ -85,11 +87,14 @@ export class TenantService {
       );
     }
 
-    return await this.db.transaction(async (tx) => {
-      const tenant = await this.tenantRepo.createTenant({ name: input.name, slug }, tx);
-      await this.roleRepo.syncPresetRoles([tenant!.id], tx);
-      return tenant;
+    const tenant = await this.db.transaction(async (tx) => {
+      const created = await this.tenantRepo.createTenant({ name: input.name, slug }, tx);
+      await this.roleRepo.syncPresetRoles([created!.id], tx);
+      return created;
     });
+    // Admin-created tenants start active with no end date; adjust in the subscriptions panel.
+    await this.subscriptions.createDefaultSubscription(tenant!.id);
+    return tenant;
   }
 
   async updateTenant(ctx: UserContext, id: string, input: UpdateTenantInput) {
@@ -138,6 +143,7 @@ export class TenantService {
     }
 
     if (input.menuTheme) {
+      await this.subscriptions.assertFeature(ctx.tenantId, "menu_design");
       input = { ...input, menuTheme: this.toStoredTheme(ctx.tenantId, input.menuTheme) };
     }
 

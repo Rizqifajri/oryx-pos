@@ -1,6 +1,8 @@
 "use client"
 
 import Link from "next/link"
+import { useMe } from "@/features/auth/hooks/use-me"
+import type { FeatureKey } from "@/features/subscription/types"
 import {
   ArrowUpRight,
   BellRing,
@@ -38,11 +40,17 @@ const EMOJI_BY_RATING: Record<number, string> = {
   5: "😍",
 }
 
-const QUICK_ACTIONS = [
+const QUICK_ACTIONS: {
+  href: string
+  label: string
+  icon: typeof Monitor
+  perms: string[]
+  feature?: FeatureKey
+}[] = [
   { href: "/pos", label: "POS Cashier", icon: Monitor, perms: ["order:create", "order:manage"] },
   { href: "/tables", label: "Tables & QR", icon: LayoutGrid, perms: ["table:list"] },
   { href: "/order", label: "Orders", icon: ShoppingCart, perms: ["order:list"] },
-  { href: "/kitchen", label: "Kitchen TV", icon: ChefHat, perms: ["order:list"] },
+  { href: "/kitchen", label: "Kitchen TV", icon: ChefHat, perms: ["order:list"], feature: "kitchen_display" },
   { href: "/payments", label: "Payments", icon: Wallet, perms: ["transaction:list"] },
   { href: "/menu", label: "Menu", icon: BookOpen, perms: ["menu:list"] },
 ]
@@ -56,7 +64,12 @@ export function TenantDashboardPage({
 }) {
   const can = (p: string) => permissions.includes(p)
   const { stats, isLoading, isError } = useTenantDashboardStats(tenantId, can)
-  const actions = QUICK_ACTIONS.filter((a) => a.perms.some(can))
+  const { data: me } = useMe()
+  const actions = QUICK_ACTIONS.filter(
+    (a) =>
+      a.perms.some(can) &&
+      (!a.feature || !me?.subscription || me.subscription.features.includes(a.feature)),
+  )
 
   return (
     <div className="space-y-6 px-4 pb-8 pt-9 sm:px-6">
