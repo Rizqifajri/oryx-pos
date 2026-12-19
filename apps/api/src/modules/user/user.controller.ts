@@ -1,3 +1,4 @@
+import { Audit, tenantField } from "../audit/audit.decorator";
 import {
   Body,
   Controller,
@@ -57,6 +58,7 @@ export class UserController {
   }
 
   @Post()
+  @Audit("user.create", tenantField)
   @RequirePermissions("user:manage", "user:create")
   async createUser(
     @CurrentUser() user: UserContext,
@@ -70,6 +72,7 @@ export class UserController {
   }
 
   @Patch(":id")
+  @Audit("user.update", tenantField)
   @RequirePermissions("user:manage", "user:update")
   async updateUser(
     @CurrentUser() user: UserContext,
@@ -97,6 +100,7 @@ export class UserController {
   }
 
   @Delete(":id")
+  @Audit("user.delete", tenantField)
   @RequirePermissions("user:manage", "user:delete")
   async deleteUser(@CurrentUser() user: UserContext, @Param("id") id: string) {
     await this.userService.deleteUser(user, id);

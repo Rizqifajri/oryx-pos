@@ -1,3 +1,4 @@
+import { Audit, tenantField, tenantParam } from "../audit/audit.decorator";
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { Public } from "../../common/decorators/public.decorator";
@@ -74,11 +75,13 @@ export class SubscriptionAdminController {
   }
 
   @Post("plans")
+  @Audit("plan.create")
   async createPlan(@Body(new ZodValidationPipe(planSchema)) body: PlanInput) {
     return { success: true, data: await this.service.createPlan(body) };
   }
 
   @Patch("plans/:id")
+  @Audit("plan.update")
   async updatePlan(
     @Param("id") id: string,
     @Body(new ZodValidationPipe(updatePlanSchema)) body: Partial<PlanInput>,
@@ -97,6 +100,7 @@ export class SubscriptionAdminController {
   }
 
   @Patch("subscriptions/:tenantId")
+  @Audit("subscription.update", tenantParam)
   async updateSubscription(
     @Param("tenantId") tenantId: string,
     @Body(new ZodValidationPipe(updateSubscriptionSchema)) body: UpdateSubscriptionInput,
@@ -105,6 +109,7 @@ export class SubscriptionAdminController {
   }
 
   @Post("subscriptions/:tenantId/invoices")
+  @Audit("invoice.create", tenantParam)
   async createInvoice(
     @Param("tenantId") tenantId: string,
     @Body(new ZodValidationPipe(createInvoiceSchema)) body: CreateInvoiceInput,
@@ -113,6 +118,7 @@ export class SubscriptionAdminController {
   }
 
   @Patch("invoices/:id")
+  @Audit("invoice.update", tenantField)
   async updateInvoice(
     @Param("id") id: string,
     @Body(new ZodValidationPipe(updateInvoiceSchema)) body: UpdateInvoiceInput,
@@ -126,6 +132,7 @@ export class SubscriptionAdminController {
   }
 
   @Patch("subscription-requests/:id")
+  @Audit("request.update", tenantField)
   async updateRequest(
     @CurrentUser() user: UserContext,
     @Param("id") id: string,

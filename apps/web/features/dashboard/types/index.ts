@@ -20,22 +20,6 @@ export type StatSegment = {
   color: string
 }
 
-export type TenantListItem = {
-  tenantId: string
-  name: string
-  slug: string
-  userCount: number
-  createdAt: string
-}
-
-export type SuperAdminDashboardStats = {
-  tenantCount: number
-  userCount: number
-  tenantsThisMonth: number
-  tenantList: TenantListItem[]
-  usersByTenantSegments: StatSegment[]
-}
-
 export type TenantDashboardStats = {
   tenantName: string
   categoryCount: number
@@ -50,15 +34,52 @@ export type TenantDashboardStats = {
   menusByCategorySegments: StatSegment[]
 }
 
-export type SuperAdminRawData = {
-  tenants: Tenant[]
-  users: User[]
-}
-
 export type TenantRawData = {
   tenant: Tenant | null
   categories: Category[]
   menus: Menu[]
   users: User[]
   orders: DashboardOrder[]
+}
+
+export type AttentionReason = "read_only" | "grace" | "ending_soon" | "inactive"
+export type SubscriptionStatus = "trial" | "active" | "suspended" | "cancelled"
+
+/** GET /admin/reports/overview. Money is integer cents; aggregates only. */
+export type PlatformReport = {
+  period: { days: number; from: string; to: string }
+  totals: {
+    tenants: number
+    branches: number
+    newTenants: number
+    activeTenants: number
+    mrr: number
+    gmv: number
+    orders: number
+    outstandingInvoices: { count: number; amount: number }
+    paidInvoices: number
+    pendingRequests: number
+    needsAttention: number
+  }
+  subscriptionsByStatus: Partial<Record<SubscriptionStatus | "none", number>>
+  trend: { date: string; orders: number; gmv: number; signups: number }[]
+  tenants: PlatformTenantRow[]
+}
+
+export type PlatformTenantRow = {
+  id: string
+  name: string
+  slug: string
+  city: string | null
+  createdAt: string
+  plan: string | null
+  status: SubscriptionStatus | null
+  endsAt: string | null
+  branches: number
+  staff: number
+  orders: number
+  gmv: number
+  mrr: number
+  lastOrderAt: string | null
+  attention: AttentionReason[]
 }

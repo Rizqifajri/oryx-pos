@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { Db } from "@dio-sys-be/db";
 import { roles, userBranchAccess, users } from "@dio-sys-be/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, isNull } from "drizzle-orm";
 import { DRIZZLE } from "../../database/database.module";
 
 /**
@@ -23,8 +23,9 @@ const safeUserFields = {
 export class UserRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Db) {}
 
-  async findAllUsers() {
-    return await this.db.select(safeUserFields).from(users);
+  /** Platform admins (no tenant). Tenant staff are listed per tenant. */
+  async findPlatformUsers() {
+    return await this.db.select(safeUserFields).from(users).where(isNull(users.tenantId));
   }
 
   async findUsersByTenantId(tenantId: string) {

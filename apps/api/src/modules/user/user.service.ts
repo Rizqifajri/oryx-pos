@@ -52,7 +52,7 @@ export class UserService {
       return await this.userRepo.findUsersByTenantId(ctx.tenantId);
     }
 
-    return await this.userRepo.findAllUsers();
+    return await this.userRepo.findPlatformUsers();
   }
 
   async getUsersByTenant(ctx: UserContext, tenantId: string) {

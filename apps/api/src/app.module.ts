@@ -26,6 +26,9 @@ import { FeedbackModule } from "./modules/feedback/feedback.module";
 import { EmailModule } from "./modules/email/email.module";
 import { AttendanceModule } from "./modules/attendance/attendance.module";
 import { SubscriptionModule } from "./modules/subscription/subscription.module";
+import { ReportModule } from "./modules/report/report.module";
+import { AuditModule } from "./modules/audit/audit.module";
+import { AuditInterceptor } from "./modules/audit/audit.interceptor";
 
 @Module({
   imports: [
@@ -51,6 +54,8 @@ import { SubscriptionModule } from "./modules/subscription/subscription.module";
     TableSessionModule,
     FeedbackModule,
     AttendanceModule,
+    ReportModule,
+    AuditModule,
   ],
   controllers: [AppController],
   providers: [
@@ -62,6 +67,7 @@ import { SubscriptionModule } from "./modules/subscription/subscription.module";
     // Feature lock + read-only after the subscription ends; needs request.user.
     { provide: APP_GUARD, useClass: SubscriptionGuard },
     { provide: APP_INTERCEPTOR, useClass: SignImageUrlsInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
   ],
 })
 export class AppModule {}

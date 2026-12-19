@@ -1,3 +1,4 @@
+import { Audit, tenantOf } from "../audit/audit.decorator";
 import {
   Body,
   Controller,
@@ -210,6 +211,7 @@ export class TenantController {
 
   @Post()
   @UseGuards(GlobalScopeGuard)
+  @Audit("tenant.create", tenantOf)
   async createTenant(
     @CurrentUser() user: UserContext,
     @Body(new ZodValidationPipe(createTenantSchema)) body: CreateTenantInput,
@@ -223,6 +225,7 @@ export class TenantController {
 
   @Patch(":id")
   @UseGuards(GlobalScopeGuard)
+  @Audit("tenant.update", tenantOf)
   async updateTenant(
     @CurrentUser() user: UserContext,
     @Param("id") id: string,
@@ -237,14 +240,16 @@ export class TenantController {
 
   @Delete(":id")
   @UseGuards(GlobalScopeGuard)
+  @Audit("tenant.delete", tenantOf)
   async deleteTenant(
     @CurrentUser() user: UserContext,
     @Param("id") id: string,
   ) {
-    await this.tenantService.deleteTenant(user, id);
+    const tenant = await this.tenantService.deleteTenant(user, id);
     return {
       success: true,
       message: "Tenant deleted successfully",
+      data: tenant,
     };
   }
 }

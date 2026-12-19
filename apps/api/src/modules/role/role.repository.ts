@@ -34,11 +34,13 @@ const roleWithPresetInfo = {
 export class RoleRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Db) {}
 
-  async findAllRoles() {
+  /** GLOBAL-scoped roles. Tenant roles are listed per tenant. */
+  async findGlobalRoles() {
     const allRoles = await this.db
       .select(roleWithPresetInfo)
       .from(roles)
-      .leftJoin(rolePresets, eq(rolePresets.key, roles.presetKey));
+      .leftJoin(rolePresets, eq(rolePresets.key, roles.presetKey))
+      .where(eq(roles.scope, "GLOBAL"));
 
     if (allRoles.length === 0) return [];
 

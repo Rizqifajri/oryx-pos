@@ -73,7 +73,8 @@ export function DashboardHeader() {
   const allowedRoutes = QUICK_ROUTES.filter(
     (r) => !r.permissions?.length || r.permissions.some((p) => permissions.includes(p)),
   )
-    .filter((r) => !r.feature || !me?.subscription || me.subscription.features.includes(r.feature))
+    // Feature routes are tenant tools; platform admins never see them.
+    .filter((r) => !r.feature || (me?.scope === "TENANT" && (!me.subscription || me.subscription.features.includes(r.feature))))
     .filter((r) => r.title.toLowerCase().includes(query.trim().toLowerCase()))
 
   const canPos =

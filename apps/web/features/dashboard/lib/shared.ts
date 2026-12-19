@@ -43,12 +43,6 @@ export function isToday(iso: string): boolean {
   )
 }
 
-export function isThisMonth(iso: string): boolean {
-  const d = new Date(iso)
-  const now = new Date()
-  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
-}
-
 export function normalizeOrderStatus(status: string): string {
   const upper = status.toUpperCase()
   if (upper === "PENDING") return "NEW"

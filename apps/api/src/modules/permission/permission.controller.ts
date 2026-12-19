@@ -1,3 +1,4 @@
+import { Audit } from "../audit/audit.decorator";
 import {
   Body,
   Controller,
@@ -51,6 +52,7 @@ export class PermissionController {
 
   // Write operations - GLOBAL-only
   @Post()
+  @Audit("permission.create")
   @UseGuards(GlobalScopeGuard)
   async createPermission(
     @CurrentUser() user: UserContext,
@@ -65,6 +67,7 @@ export class PermissionController {
   }
 
   @Patch(":id")
+  @Audit("permission.update")
   @UseGuards(GlobalScopeGuard)
   async updatePermission(
     @CurrentUser() user: UserContext,
@@ -84,6 +87,7 @@ export class PermissionController {
   }
 
   @Delete(":id")
+  @Audit("permission.delete")
   @UseGuards(GlobalScopeGuard)
   async deletePermission(
     @CurrentUser() user: UserContext,
