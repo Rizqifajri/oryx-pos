@@ -1,5 +1,6 @@
 import { Controller, Get, Query, UseGuards } from "@nestjs/common";
 import { z } from "zod";
+import { RequirePermissions } from "../../common/decorators/require-permissions.decorator";
 import { GlobalScopeGuard } from "../../common/guards/global-scope.guard";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { pageShape, withRange } from "../report/report.schema";
@@ -13,6 +14,7 @@ const auditQuery = withRange({
 
 @Controller("admin/audit-logs")
 @UseGuards(GlobalScopeGuard)
+@RequirePermissions("audit:list")
 export class AuditController {
   constructor(private readonly repo: AuditRepository) {}
 

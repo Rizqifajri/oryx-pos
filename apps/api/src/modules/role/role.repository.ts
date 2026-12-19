@@ -28,6 +28,7 @@ const roleWithPresetInfo = {
   ...getTableColumns(roles),
   presetDescription: rolePresets.description,
   presetOrder: rolePresets.sortOrder,
+  userCount: sql<number>`(select count(*)::int from ${users} where ${users.roleId} = ${roles.id})`,
 };
 
 @Injectable()

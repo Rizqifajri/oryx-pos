@@ -6,6 +6,7 @@ import type { UserContext } from "../../common/types/user-context";
 import { findFreeSlug, generateSlug } from "../../common/utils/slug";
 import { assertWithinOwnAccess } from "../../common/utils/assert-permission";
 import { DRIZZLE } from "../../database/database.module";
+import { AuthRepository } from "../auth/auth.repository";
 import { RoleRepository } from "../role/role.repository";
 import { UserRepository } from "../user/user.repository";
 import { TenantRepository } from "./tenant.repository";
@@ -31,6 +32,7 @@ export class BranchService {
     private readonly userRepo: UserRepository,
     private readonly events: SessionEventsService,
     private readonly subscriptions: SubscriptionService,
+    private readonly authRepo: AuthRepository,
   ) {}
 
   private async requireMaster(ctx: UserContext) {
@@ -203,7 +205,7 @@ export class BranchService {
     const current = await this.roleRepo.findRoleById(user.roleId);
     assertWithinOwnAccess(
       ctx,
-      current?.permissions.map((p) => p.name) ?? [],
+      (await this.authRepo.findUserAuthContext(user.id))?.permissions ?? [],
       "You can't move a user who has more access than you",
     );
 

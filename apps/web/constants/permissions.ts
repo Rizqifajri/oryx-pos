@@ -103,6 +103,21 @@ export const PERMISSIONS = {
   ATTENDANCE_MANAGE: "attendance:manage",
   SHIFT_LIST: "shift:list",
   SHIFT_MANAGE: "shift:manage",
+
+  // ─── Feedback ────────────────────────────────────────────────────────────
+  FEEDBACK_LIST: "feedback:list",
+
+  // ─── Platform areas (Super Admin only) ───────────────────────────────────
+  REPORT_VIEW: "report:view",
+  REPORT_EXPORT: "report:export",
+  SUBSCRIPTION_LIST: "subscription:list",
+  SUBSCRIPTION_MANAGE: "subscription:manage",
+  PLAN_LIST: "plan:list",
+  PLAN_MANAGE: "plan:manage",
+  INVOICE_MANAGE: "invoice:manage",
+  AUDIT_LIST: "audit:list",
+  ROLE_PRESET_LIST: "role-preset:list",
+  ROLE_PRESET_MANAGE: "role-preset:manage",
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];

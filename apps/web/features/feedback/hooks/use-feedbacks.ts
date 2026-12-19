@@ -19,9 +19,10 @@ export function useFeedbacks(filters?: {
   page?: number;
   limit?: number;
   tenantId?: string;
-}) {
+}, enabled = true) {
   return useQuery({
     queryKey: feedbackKeys.all(filters),
+    enabled,
     queryFn: () => {
       const params = new URLSearchParams();
       if (filters?.overallRating) params.set("overallRating", String(filters.overallRating));

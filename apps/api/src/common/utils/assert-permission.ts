@@ -1,5 +1,7 @@
 import type { UserContext } from "../types/user-context";
+import { isPlatformPermission } from "../constants/permissions";
 import { AppError } from "../errors/app-error";
+import { hasAccountAdmin, type PlatformAccess } from "./effective-permissions";
 
 export const assertGlobalScope = (ctx: UserContext): void => {
   if (ctx.scope !== "GLOBAL") {
@@ -54,21 +56,36 @@ export const assertPermission = (ctx: UserContext, required: string): void => {
 };
 
 /**
- * A TENANT user may only hand out (or manage someone holding) access they have
+ * A user may only hand out (or manage someone holding) access they have
  * themselves — otherwise anyone with user:create could mint an Admin, or a
- * Manager could reset the owner's password. GLOBAL users are exempt.
+ * Manager could reset the owner's password. Platform admins are exempt for
+ * tenant access (`targetScope` TENANT) but not between platform accounts.
  */
 export const assertWithinOwnAccess = (
   ctx: UserContext,
   permissionNames: string[],
   message: string,
+  targetScope: "GLOBAL" | "TENANT" = "TENANT",
 ): void => {
-  if (ctx.scope === "GLOBAL") return;
-  const missing = permissionNames.filter((p) => !ctx.permissions.includes(p));
+  if (ctx.scope === "GLOBAL" && targetScope === "TENANT") return;
+  // A platform role's tenant permissions mean nothing, so only platform ones are compared.
+  const relevant = targetScope === "GLOBAL" ? permissionNames.filter(isPlatformPermission) : permissionNames;
+  const missing = relevant.filter((p) => !ctx.permissions.includes(p));
   if (missing.length > 0) {
     throw new AppError(message, 403, {
       code: "ABOVE_OWN_ACCESS",
       details: { missing },
     });
+  }
+};
+
+/** Refuses a change (`after`) that would leave no active platform user able to manage accounts and roles. */
+export const assertKeepsAccountAdmin = (before: PlatformAccess[], after: PlatformAccess[]): void => {
+  if (hasAccountAdmin(before) && !hasAccountAdmin(after)) {
+    throw new AppError(
+      "This would leave no platform admin who can manage accounts and roles",
+      409,
+      { code: "LAST_ACCOUNT_ADMIN" },
+    );
   }
 };

@@ -109,6 +109,21 @@ const defaultPermissions = [
   "attendance:manage",
   "shift:list",
   "shift:manage",
+
+  // Guest feedback (TENANT)
+  "feedback:list",
+
+  // Platform areas (GLOBAL only)
+  "report:view",
+  "report:export",
+  "subscription:list",
+  "subscription:manage",
+  "plan:list",
+  "plan:manage",
+  "invoice:manage",
+  "audit:list",
+  "role-preset:list",
+  "role-preset:manage",
 ];
 
 export const seedPermissions = async () => {

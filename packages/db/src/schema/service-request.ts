@@ -35,5 +35,5 @@ export const serviceRequests = pgTable("service_requests", {
   note: text("note"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   handledAt: timestamp("handled_at"),
-  handledBy: uuid("handled_by").references(() => users.id),
+  handledBy: uuid("handled_by").references(() => users.id, { onDelete: "set null" }),
 });

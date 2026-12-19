@@ -198,6 +198,7 @@ export class TenantController {
   // GLOBAL-only operations
   @Get(":id")
   @UseGuards(GlobalScopeGuard)
+  @RequirePermissions("tenant:manage", "tenant:view")
   async getTenant(
     @CurrentUser() user: UserContext,
     @Param("id") id: string,
@@ -211,6 +212,7 @@ export class TenantController {
 
   @Post()
   @UseGuards(GlobalScopeGuard)
+  @RequirePermissions("tenant:manage", "tenant:create")
   @Audit("tenant.create", tenantOf)
   async createTenant(
     @CurrentUser() user: UserContext,
@@ -225,6 +227,7 @@ export class TenantController {
 
   @Patch(":id")
   @UseGuards(GlobalScopeGuard)
+  @RequirePermissions("tenant:manage", "tenant:update")
   @Audit("tenant.update", tenantOf)
   async updateTenant(
     @CurrentUser() user: UserContext,
@@ -240,6 +243,7 @@ export class TenantController {
 
   @Delete(":id")
   @UseGuards(GlobalScopeGuard)
+  @RequirePermissions("tenant:manage", "tenant:delete")
   @Audit("tenant.delete", tenantOf)
   async deleteTenant(
     @CurrentUser() user: UserContext,
