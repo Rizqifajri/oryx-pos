@@ -18,7 +18,7 @@ export function ReportPage({ title, description, filters, error, children }: { t
   )
 }
 
-export const card = "rounded-3xl border border-[#E2EBEE] bg-white p-6 shadow-2xs"
+export const card = "min-w-0 rounded-3xl border border-[#E2EBEE] bg-white p-4 shadow-2xs sm:p-6"
 
 export const formatDay = (iso: string | null | undefined) =>
   iso ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(iso)) : "—"

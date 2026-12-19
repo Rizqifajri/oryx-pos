@@ -13,7 +13,7 @@ import type { OrderReport, OrderRow, OrderStatus } from "../types"
 
 const columns: Column<OrderRow>[] = [
   { header: "Date", cell: (r) => formatDay(r.date), className: "whitespace-nowrap" },
-  { header: "Restaurant", cell: (r) => <span className="font-medium">{r.restaurant}</span> },
+  { wrap: true, header: "Restaurant", cell: (r) => <span className="font-medium">{r.restaurant}</span> },
   { header: "Outlet", cell: (r) => (r.isBranch ? r.outlet : "Main") },
   { header: "Table", cell: (r) => r.table ?? "—" },
   { header: "Source", cell: (r) => SOURCE_LABELS[r.source] },
@@ -65,29 +65,31 @@ export function OrdersReportPage() {
         </FilterBar>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard title="Orders" value={(data?.totals.count ?? 0).toLocaleString("id-ID")} description="All statuses in range" icon={ShoppingBag} loading={isLoading} tone="lime" />
         <StatCard title="Order value" value={formatIdr(data?.totals.total ?? 0)} description="Excluding cancelled orders" icon={Wallet} loading={isLoading} />
         <StatCard title="QR orders" value={count("qr", data?.bySource).toLocaleString("id-ID")} description="Placed by guests at the table" icon={QrCode} loading={isLoading} tone="mint" />
         <StatCard title="Cancelled" value={count("CANCELED").toLocaleString("id-ID")} description="Orders cancelled in range" icon={XCircle} loading={isLoading} tone={count("CANCELED") ? "coral" : "white"} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className={`${card} lg:col-span-2`}>
+      <div className="grid gap-6 xl:grid-cols-3">
+        <div className={`${card} xl:col-span-2`}>
           <PlatformTrendChart
             title="Per day"
             trend={data?.trend ?? []}
             metrics={{ count: { label: "Orders" }, total: { label: "Order value", money: true } }}
           />
         </div>
-        <div className="space-y-6">
+        <div className="grid min-w-0 gap-6 sm:grid-cols-2 xl:grid-cols-1">
           <BreakdownCard
             title="By status"
+            valueLabel="orders"
             loading={isLoading}
             items={(data?.byStatus ?? []).map((s) => ({ ...s, label: ORDER_STATUS_LABELS[s.key] ?? s.key }))}
           />
           <BreakdownCard
             title="By source"
+            valueLabel="orders"
             loading={isLoading}
             items={(data?.bySource ?? []).map((s) => ({ ...s, label: SOURCE_LABELS[s.key] ?? s.key }))}
           />

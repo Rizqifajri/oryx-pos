@@ -16,6 +16,7 @@ const columns: Column<InvoiceRow>[] = [
   { header: "Invoice", cell: (r) => <span className="font-medium">{r.invoiceNumber}</span> },
   {
     header: "Restaurant",
+    wrap: true,
     cell: (r) => (
       <Link href={`/admin/subscriptions/${r.tenantId}`} className="hover:underline">
         {r.restaurant}
@@ -57,7 +58,7 @@ export function InvoicesReportPage() {
         </FilterBar>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard title="Paid" value={formatIdr(of("paid")?.total ?? 0)} description={`${of("paid")?.count ?? 0} invoices`} icon={CheckCircle2} loading={isLoading} tone="lime" />
         <StatCard title="Sent, unpaid" value={formatIdr(of("sent")?.total ?? 0)} description={`${of("sent")?.count ?? 0} invoices`} icon={Send} loading={isLoading} tone={of("sent")?.count ? "coral" : "white"} />
         <StatCard title="Drafts" value={formatIdr(of("draft")?.total ?? 0)} description={`${of("draft")?.count ?? 0} invoices`} icon={FileText} loading={isLoading} />

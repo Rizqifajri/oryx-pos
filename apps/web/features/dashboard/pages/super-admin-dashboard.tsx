@@ -25,10 +25,10 @@ import { StatCard } from "../components/stat-card"
 import type { AttentionReason, PlatformTenantRow, StatSegment, SubscriptionStatus } from "../types"
 
 const PERIODS = [
-  { days: 7, label: "7 days" },
-  { days: 30, label: "30 days" },
-  { days: 90, label: "90 days" },
-  { days: 365, label: "12 months" },
+  { days: 7, label: "7 days", short: "7d" },
+  { days: 30, label: "30 days", short: "30d" },
+  { days: 90, label: "90 days", short: "90d" },
+  { days: 365, label: "12 months", short: "12m" },
 ]
 
 const STATUS: Record<SubscriptionStatus | "none", { label: string; color: string; badge: string }> = {
@@ -49,7 +49,20 @@ const ATTENTION: Record<AttentionReason, string> = {
 const formatDate = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(iso)) : "—"
 
-const card = "rounded-3xl border border-[#E2EBEE] bg-white p-6 shadow-2xs"
+// The dashboard previews the top of each list; the reports page through all of it.
+const ATTENTION_PREVIEW = 8
+const TOP_RESTAURANTS = 10
+
+/** "See all" link in a card header. */
+function SeeAll({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} className="ml-auto shrink-0 text-xs font-medium text-[#0F171A] underline-offset-4 hover:underline">
+      {label} →
+    </Link>
+  )
+}
+
+const card = "min-w-0 rounded-3xl border border-[#E2EBEE] bg-white p-4 shadow-2xs sm:p-6"
 
 export function SuperAdminDashboardPage() {
   const [days, setDays] = useState(30)
@@ -70,7 +83,7 @@ export function SuperAdminDashboardPage() {
         title="Platform"
         description="Totals across every restaurant on Oryx. No tenant's own records are shown here."
         actions={
-          <div className="flex gap-1 rounded-full bg-white p-1 shadow-2xs" role="group" aria-label="Period">
+          <div className="grid w-full grid-cols-4 gap-1 rounded-full bg-white p-1 shadow-2xs sm:flex sm:w-auto" role="group" aria-label="Period">
             {PERIODS.map((p) => (
               <Button
                 key={p.days}
@@ -79,7 +92,10 @@ export function SuperAdminDashboardPage() {
                 aria-pressed={p.days === days}
                 onClick={() => setDays(p.days)}
               >
-                {p.label}
+                <span className="sm:hidden" aria-hidden>
+                  {p.short}
+                </span>
+                <span className="sr-only sm:not-sr-only">{p.label}</span>
               </Button>
             ))}
           </div>
@@ -92,7 +108,7 @@ export function SuperAdminDashboardPage() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Active restaurants"
           value={t ? `${t.activeTenants} / ${t.tenants}` : 0}
@@ -160,8 +176,8 @@ export function SuperAdminDashboardPage() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className={cn(card, "lg:col-span-2")}>
+      <div className="grid gap-6 xl:grid-cols-3">
+        <div className={cn(card, "xl:col-span-2")}>
           {isLoading || !data ? <Skeleton className="h-[280px] w-full rounded-2xl" /> : <PlatformTrendChart trend={data.trend} />}
         </div>
         <div className={card}>
@@ -183,6 +199,7 @@ export function SuperAdminDashboardPage() {
           <AlertTriangle className="size-4 text-[#B45309]" />
           <h3 className="text-sm font-semibold">Needs attention</h3>
           {!isLoading && <span className="text-xs text-muted-foreground">({attention.length})</span>}
+          {attention.length > ATTENTION_PREVIEW && <SeeAll href="/admin/reports/subscriptions" label={`See all ${attention.length}`} />}
         </div>
         {isLoading ? (
           <Skeleton className="mt-4 h-24 w-full rounded-2xl" />
@@ -190,7 +207,7 @@ export function SuperAdminDashboardPage() {
           <p className="mt-4 text-sm text-muted-foreground">Every restaurant is paid up and taking orders.</p>
         ) : (
           <ul className="mt-4 divide-y divide-[#E2EBEE]">
-            {attention.map((row) => (
+            {attention.slice(0, ATTENTION_PREVIEW).map((row) => (
               <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <Link href={`/admin/subscriptions/${row.id}`} className="min-w-0 font-medium hover:underline">
                   {row.name}
@@ -212,12 +229,19 @@ export function SuperAdminDashboardPage() {
       </div>
 
       <div className={card}>
-        <h3 className="text-sm font-semibold">Restaurants</h3>
-        <p className="text-xs text-muted-foreground">Main restaurant with its branches, ranked by sales in the last {period}.</p>
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <h3 className="text-sm font-semibold">Top restaurants</h3>
+          {(data?.tenants.length ?? 0) > TOP_RESTAURANTS && (
+            <SeeAll href="/admin/reports/restaurants" label={`See all ${data!.tenants.length}`} />
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          The {TOP_RESTAURANTS} main restaurants (with their branches) with the most sales in the last {period}.
+        </p>
         {isLoading ? (
           <Skeleton className="mt-4 h-48 w-full rounded-2xl" />
         ) : (
-          <TenantTable rows={data?.tenants ?? []} />
+          <TenantTable rows={(data?.tenants ?? []).slice(0, TOP_RESTAURANTS)} />
         )}
       </div>
     </div>
@@ -245,7 +269,7 @@ function TenantTable({ rows }: { rows: PlatformTenantRow[] }) {
             const status = STATUS[row.status ?? "none"]
             return (
               <tr key={row.id}>
-                <td className="py-3 pr-3">
+                <td className="min-w-[200px] py-3 pr-3">
                   <Link href={`/admin/subscriptions/${row.id}`} className="font-medium hover:underline">
                     {row.name}
                   </Link>

@@ -13,7 +13,7 @@ import type { TransactionReport, TransactionRow } from "../types"
 
 const columns: Column<TransactionRow>[] = [
   { header: "Date", cell: (r) => formatDay(r.date), className: "whitespace-nowrap" },
-  { header: "Restaurant", cell: (r) => <span className="font-medium">{r.restaurant}</span> },
+  { wrap: true, header: "Restaurant", cell: (r) => <span className="font-medium">{r.restaurant}</span> },
   { header: "Outlet", cell: (r) => (r.isBranch ? r.outlet : "Main") },
   { header: "Method", cell: (r) => <span className="uppercase">{r.paymentMethod}</span> },
   { header: "Order", cell: (r) => (r.orderStatus ? ORDER_STATUS_LABELS[r.orderStatus] ?? r.orderStatus : "—") },
@@ -50,15 +50,15 @@ export function TransactionsReportPage() {
         </FilterBar>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard title="Total paid" value={formatIdr(t?.total ?? 0)} description={`${(t?.count ?? 0).toLocaleString("id-ID")} transactions`} icon={Wallet} loading={isLoading} tone="lime" />
         <StatCard title="Subtotal" value={formatIdr(t?.subtotal ?? 0)} description="Menu value before charges" icon={Receipt} loading={isLoading} />
         <StatCard title="Tax" value={formatIdr(t?.tax ?? 0)} description="Collected by restaurants" icon={Percent} loading={isLoading} />
         <StatCard title="Service charge" value={formatIdr(t?.service ?? 0)} description="Collected by restaurants" icon={HandCoins} loading={isLoading} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className={`${card} lg:col-span-2`}>
+      <div className="grid gap-6 xl:grid-cols-3">
+        <div className={`${card} xl:col-span-2`}>
           <PlatformTrendChart
             title="Per day"
             trend={data?.trend ?? []}
@@ -67,6 +67,7 @@ export function TransactionsReportPage() {
         </div>
         <BreakdownCard
           title="By payment method"
+          valueLabel="payments"
           loading={isLoading}
           items={(data?.byMethod ?? []).map((m) => ({ ...m, label: m.key.toUpperCase() }))}
         />

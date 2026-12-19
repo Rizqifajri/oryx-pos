@@ -43,12 +43,12 @@ export function OrdersDonutChart({
   }, [segments])
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="@container flex h-full flex-col">
       <h3 className="text-sm font-semibold">{title}</h3>
       {total === 0 ? (
         <p className="mt-8 text-center text-sm text-muted-foreground">{emptyMessage}</p>
       ) : (
-        <div className="mt-2 flex flex-1 flex-col items-center gap-4 sm:flex-row">
+        <div className="mt-2 flex flex-1 flex-col items-center gap-4 @md:flex-row">
           <ChartContainer config={chartConfig} className="mx-auto aspect-square h-[180px] w-[180px]">
             <PieChart>
               <ChartTooltip content={<ChartTooltipContent hideLabel />} cursor={false} />
@@ -87,7 +87,7 @@ export function OrdersDonutChart({
               </Pie>
             </PieChart>
           </ChartContainer>
-          <ul className="min-w-0 flex-1 space-y-2">
+          <ul className="w-full min-w-0 flex-1 space-y-2">
             {segments.map((segment) => (
               <li key={segment.key} className="flex items-center justify-between gap-2 text-sm">
                 <div className="flex min-w-0 items-center gap-2">

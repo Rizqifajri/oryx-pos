@@ -46,6 +46,8 @@ export type InvoiceReportQuery = z.infer<typeof invoiceReportQuery>;
 
 /** Sales and activity columns cover from..to; the rest are current counts. */
 export const tenantReportQuery = withRange({
+  /** A main restaurant: itself and its branches. */
+  tenantId: id,
   kind: z.enum(["main", "branch"]).optional(),
   status: z.enum(["trial", "active", "suspended", "cancelled", "none"]).optional(),
   planId: id,
@@ -54,17 +56,20 @@ export const tenantReportQuery = withRange({
   search: z.string().trim().max(80).optional(),
   signupFrom: day.optional(),
   signupTo: day.optional(),
+  ...pageShape,
 });
 export type TenantReportQuery = z.infer<typeof tenantReportQuery>;
 
 export const subscriptionReportQuery = z.object({
+  tenantId: id,
   status: z.enum(["trial", "active", "suspended", "cancelled"]).optional(),
   planId: id,
   attention: z.enum(["read_only", "grace", "ending_soon", "inactive"]).optional(),
+  ...pageShape,
 });
 export type SubscriptionReportQuery = z.infer<typeof subscriptionReportQuery>;
 
-export const usageReportQuery = withRange({ tenantId: id, search: z.string().trim().max(80).optional() });
+export const usageReportQuery = withRange({ tenantId: id, search: z.string().trim().max(80).optional(), ...pageShape });
 export type UsageReportQuery = z.infer<typeof usageReportQuery>;
 
 export const tenantHubQuery = withRange({});
