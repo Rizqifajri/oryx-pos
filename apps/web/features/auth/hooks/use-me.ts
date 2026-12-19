@@ -25,7 +25,11 @@ export function useMe() {
     queryFn: async () => {
       return api.get<MeResponse>("/auth/me")
     },
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    // The plan (features, limits, branches) lives here, and a platform admin can
+    // change it at any time: re-check every minute while the tab is open, like
+    // the API's own entitlement cache (30s), instead of trusting it for 5 minutes.
+    staleTime: 60 * 1000,
+    refetchInterval: 60 * 1000,
     retry: 1,
     // Only fetch if we have a token
     enabled:
