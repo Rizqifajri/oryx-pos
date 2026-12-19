@@ -8,13 +8,15 @@ import { IS_PUBLIC_KEY } from "../decorators/public.decorator";
 import { PERMISSIONS_KEY } from "../decorators/require-permissions.decorator";
 import { AppError } from "../errors/app-error";
 import type { RequestWithUser } from "../types/request-with-user";
+import { isPlatformPermission } from "../constants/permissions";
 
 /**
  * Port of the Express `requirePermission(...)` middleware, registered globally
  * and driven by @RequirePermissions(...).
  *
  * - routes with no @RequirePermissions are not permission-gated
- * - GLOBAL users bypass all permission checks
+ * - GLOBAL users pass platform routes only (tenants, accounts, roles,
+ *   permissions); tenant operations are closed to them
  * - TENANT users must hold at least ONE of the listed permissions
  */
 @Injectable()
@@ -42,8 +44,10 @@ export class PermissionsGuard implements CanActivate {
       throw new AppError("Authentication required", 401);
     }
 
-    // GLOBAL users bypass all permission checks
-    if (request.user.scope === "GLOBAL") return true;
+    if (request.user.scope === "GLOBAL") {
+      if (permissions.some(isPlatformPermission)) return true;
+      throw new AppError("Platform admins cannot access tenant operations", 403);
+    }
 
     const hasPermission = permissions.some((permission) =>
       request.user!.permissions.includes(permission),

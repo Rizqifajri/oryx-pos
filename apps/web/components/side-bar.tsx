@@ -7,6 +7,10 @@ import gsap from "gsap"
 import type { FeatureKey } from "@/features/subscription/types"
 import type { LucideIcon } from "lucide-react"
 import {
+  BarChart3,
+  History,
+  Receipt,
+  TrendingUp,
   BookOpen,
   CreditCard,
   Inbox,
@@ -120,18 +124,38 @@ const navGroups: NavGroup[] = [
       { title: "Subscription", href: "/subscription", icon: CreditCard, permissions: [PERMISSIONS.TENANT_MANAGE_OWN] },
     ],
   },
+  // Platform admins: reports, tenant management and system setup only, never a tenant's operations.
   {
-    label: "Administration",
+    label: "Reports",
     scopes: ["GLOBAL"],
     items: [
-      { title: "Users", href: "/users", icon: Users, permissions: [PERMISSIONS.USER_LIST] },
-      { title: "Roles", href: "/roles", icon: ShieldCheck, permissions: [PERMISSIONS.ROLE_LIST] },
-      { title: "Default Roles", href: "/default-roles", icon: ShieldCheck, permissions: [PERMISSIONS.ROLE_LIST] },
-      { title: "Permissions", href: "/permissions", icon: Lock, permissions: [PERMISSIONS.PERMISSION_LIST] },
+      { title: "Transactions", href: "/admin/reports/transactions", icon: Wallet, permissions: [PERMISSIONS.TENANT_LIST] },
+      { title: "Orders", href: "/admin/reports/orders", icon: ShoppingCart, permissions: [PERMISSIONS.TENANT_LIST] },
+      { title: "Restaurants & Branches", href: "/admin/reports/restaurants", icon: Store, permissions: [PERMISSIONS.TENANT_LIST] },
+      { title: "Usage", href: "/admin/reports/usage", icon: BarChart3, permissions: [PERMISSIONS.TENANT_LIST] },
+      { title: "Subscription Report", href: "/admin/reports/subscriptions", icon: TrendingUp, permissions: [PERMISSIONS.TENANT_LIST] },
+      { title: "Invoice Report", href: "/admin/reports/invoices", icon: Receipt, permissions: [PERMISSIONS.TENANT_LIST] },
+    ],
+  },
+  {
+    label: "Tenants",
+    scopes: ["GLOBAL"],
+    items: [
       { title: "Tenants", href: "/tenants", icon: Building2, permissions: [PERMISSIONS.TENANT_LIST] },
       { title: "Subscriptions", href: "/admin/subscriptions", icon: CreditCard, permissions: [PERMISSIONS.TENANT_LIST] },
       { title: "Plan Requests", href: "/admin/subscription-requests", icon: Inbox, permissions: [PERMISSIONS.TENANT_LIST] },
       { title: "Plans", href: "/admin/plans", icon: Package2, permissions: [PERMISSIONS.TENANT_LIST] },
+    ],
+  },
+  {
+    label: "System",
+    scopes: ["GLOBAL"],
+    items: [
+      { title: "Accounts", href: "/users", icon: Users, permissions: [PERMISSIONS.USER_LIST] },
+      { title: "Roles", href: "/roles", icon: ShieldCheck, permissions: [PERMISSIONS.ROLE_LIST] },
+      { title: "Default Roles", href: "/default-roles", icon: ShieldCheck, permissions: [PERMISSIONS.ROLE_LIST] },
+      { title: "Permissions", href: "/permissions", icon: Lock, permissions: [PERMISSIONS.PERMISSION_LIST] },
+      { title: "Activity Log", href: "/admin/audit-logs", icon: History, permissions: [PERMISSIONS.TENANT_LIST] },
     ],
   },
 ]
@@ -151,17 +175,8 @@ export function AppSidebar() {
     userScope === "TENANT" && userPermissions.includes(PERMISSIONS.ORDER_LIST),
   )
 
-  // GLOBAL users see every group, so routes listed under both "Team
-  // Management" and "Administration" (/users, /roles) would render twice and
-  // both mark themselves active — dedupe to the first occurrence.
-  const seenHrefs = new Set<string>()
   const allowedGroups = navGroups
-    .filter(
-      (group) =>
-        !group.scopes?.length ||
-        userScope === "GLOBAL" ||
-        (userScope && group.scopes.includes(userScope)),
-    )
+    .filter((group) => !group.scopes?.length || (userScope && group.scopes.includes(userScope)))
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => {
@@ -171,8 +186,6 @@ export function AppSidebar() {
         if (item.permissions?.length && !item.permissions.some((p) => userPermissions.includes(p))) {
           return false
         }
-        if (seenHrefs.has(item.href)) return false
-        seenHrefs.add(item.href)
         return true
       }),
     }))

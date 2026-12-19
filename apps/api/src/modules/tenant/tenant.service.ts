@@ -189,6 +189,8 @@ export class TenantService {
       throw new AppError("Tenant not found", 404);
     }
 
+    // A branch also owns roles and a copied catalog; deleteBranch removes those first.
+    if (tenant.parentTenantId) return await this.tenantRepo.deleteBranch(id);
     return await this.tenantRepo.deleteTenant(id);
   }
 

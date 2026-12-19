@@ -14,12 +14,14 @@ interface OrdersDonutChartProps {
   title: string
   segments: StatSegment[]
   centerLabel?: string
+  emptyMessage?: string
 }
 
 export function OrdersDonutChart({
   title,
   segments,
   centerLabel = "Orders",
+  emptyMessage = "No orders yet",
 }: OrdersDonutChartProps) {
   const total = React.useMemo(
     () => segments.reduce((sum, s) => sum + s.value, 0),
@@ -44,7 +46,7 @@ export function OrdersDonutChart({
     <div className="flex h-full flex-col">
       <h3 className="text-sm font-semibold">{title}</h3>
       {total === 0 ? (
-        <p className="mt-8 text-center text-sm text-muted-foreground">No orders yet</p>
+        <p className="mt-8 text-center text-sm text-muted-foreground">{emptyMessage}</p>
       ) : (
         <div className="mt-2 flex flex-1 flex-col items-center gap-4 sm:flex-row">
           <ChartContainer config={chartConfig} className="mx-auto aspect-square h-[180px] w-[180px]">

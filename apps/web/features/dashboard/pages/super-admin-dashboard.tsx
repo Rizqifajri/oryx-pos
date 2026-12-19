@@ -1,70 +1,272 @@
 "use client"
 
-import { Building2, UserPlus, Users } from "lucide-react"
+import { useState } from "react"
+import Link from "next/link"
+import {
+  AlertTriangle,
+  Building2,
+  Inbox,
+  Receipt,
+  ShoppingBag,
+  Store,
+  TrendingUp,
+  UserPlus,
+  Wallet,
+} from "lucide-react"
 import { PageHeader } from "@/components/page-header"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useSuperAdminDashboardStats } from "../hooks/use-super-admin-dashboard-stats"
-import { StackedBarChart } from "../components/stacked-bar-chart"
+import { formatIdr } from "@/lib/format"
+import { cn } from "@/lib/utils"
+import { usePlatformReport } from "../hooks/use-platform-report"
+import { OrdersDonutChart } from "../components/orders-donut-chart"
+import { PlatformTrendChart } from "../components/platform-trend-chart"
 import { StatCard } from "../components/stat-card"
-import { TenantListCard } from "../components/tenant-list-card"
+import type { AttentionReason, PlatformTenantRow, StatSegment, SubscriptionStatus } from "../types"
+
+const PERIODS = [
+  { days: 7, label: "7 days" },
+  { days: 30, label: "30 days" },
+  { days: 90, label: "90 days" },
+  { days: 365, label: "12 months" },
+]
+
+const STATUS: Record<SubscriptionStatus | "none", { label: string; color: string; badge: string }> = {
+  active: { label: "Active", color: "var(--chart-2)", badge: "bg-[#DCF29B] text-[#2B4208]" },
+  trial: { label: "Trial", color: "var(--chart-1)", badge: "bg-[#E4F1FF] text-[#123A66]" },
+  suspended: { label: "Suspended", color: "var(--chart-4)", badge: "bg-[#F3AEAE] text-[#5C1919]" },
+  cancelled: { label: "Cancelled", color: "var(--chart-5)", badge: "bg-[#E2EBEE] text-[#334155]" },
+  none: { label: "No plan", color: "var(--chart-3)", badge: "bg-[#E2EBEE] text-[#334155]" },
+}
+
+const ATTENTION: Record<AttentionReason, string> = {
+  read_only: "Read-only",
+  grace: "Payment overdue",
+  ending_soon: "Ends within 7 days",
+  inactive: "No orders in 14 days",
+}
+
+const formatDate = (iso: string | null) =>
+  iso ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(iso)) : "—"
+
+const card = "rounded-3xl border border-[#E2EBEE] bg-white p-6 shadow-2xs"
 
 export function SuperAdminDashboardPage() {
-  const { stats, isLoading, isError } = useSuperAdminDashboardStats()
+  const [days, setDays] = useState(30)
+  const { data, isLoading, isError } = usePlatformReport(days)
+  const t = data?.totals
+  const period = PERIODS.find((p) => p.days === days)!.label.toLowerCase()
+
+  const statusSegments: StatSegment[] = data
+    ? (Object.keys(STATUS) as (keyof typeof STATUS)[])
+        .filter((k) => data.subscriptionsByStatus[k])
+        .map((k) => ({ key: k, label: STATUS[k].label, value: data.subscriptionsByStatus[k]!, color: STATUS[k].color }))
+    : []
+  const attention = data?.tenants.filter((row) => row.attention.length > 0) ?? []
 
   return (
     <div className="space-y-6 px-4 pb-8 pt-2 sm:px-6">
-      <PageHeader title="Platform" description="Every restaurant running on Oryx, at a glance." />
+      <PageHeader
+        title="Platform"
+        description="Totals across every restaurant on Oryx. No tenant's own records are shown here."
+        actions={
+          <div className="flex gap-1 rounded-full bg-white p-1 shadow-2xs" role="group" aria-label="Period">
+            {PERIODS.map((p) => (
+              <Button
+                key={p.days}
+                size="sm"
+                variant={p.days === days ? "default" : "ghost"}
+                aria-pressed={p.days === days}
+                onClick={() => setDays(p.days)}
+              >
+                {p.label}
+              </Button>
+            ))}
+          </div>
+        }
+      />
 
       {isError && (
         <div className="rounded-2xl border border-destructive/30 bg-white px-4 py-3 text-sm text-destructive">
-          Failed to load platform data. Check your connection and try again.
+          Failed to load platform report. Check your connection and try again.
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Restaurants"
-          value={stats.tenantCount}
-          description="Registered tenants"
+          title="Active restaurants"
+          value={t ? `${t.activeTenants} / ${t.tenants}` : 0}
+          description={`Took orders in the last ${period}`}
           icon={Building2}
           loading={isLoading}
           href="/tenants"
           tone="lime"
         />
         <StatCard
-          title="Staff accounts"
-          value={stats.userCount}
-          description="Across all restaurants"
-          icon={Users}
+          title="Recurring revenue"
+          value={formatIdr(t?.mrr ?? 0)}
+          description="MRR from active subscriptions"
+          icon={TrendingUp}
           loading={isLoading}
-          href="/users"
+          href="/admin/subscriptions"
           tone="mint"
         />
         <StatCard
-          title="New this month"
-          value={stats.tenantsThisMonth}
-          description="Restaurants that signed up"
+          title="Platform sales"
+          value={formatIdr(t?.gmv ?? 0)}
+          description={`Paid by guests, last ${period}`}
+          icon={Wallet}
+          loading={isLoading}
+        />
+        <StatCard
+          title="Orders"
+          value={(t?.orders ?? 0).toLocaleString("id-ID")}
+          description={`Excluding cancelled, last ${period}`}
+          icon={ShoppingBag}
+          loading={isLoading}
+        />
+        <StatCard
+          title="New restaurants"
+          value={t?.newTenants ?? 0}
+          description={`Signed up in the last ${period}`}
           icon={UserPlus}
           loading={isLoading}
           href="/tenants"
-          tone="coral"
+        />
+        <StatCard
+          title="Branches"
+          value={t?.branches ?? 0}
+          description="Outlets under a main restaurant"
+          icon={Store}
+          loading={isLoading}
+        />
+        <StatCard
+          title="Unpaid invoices"
+          value={formatIdr(t?.outstandingInvoices.amount ?? 0)}
+          description={`${t?.outstandingInvoices.count ?? 0} sent · ${formatIdr(t?.paidInvoices ?? 0)} paid this period`}
+          icon={Receipt}
+          loading={isLoading}
+          href="/admin/subscriptions"
+          tone={t?.outstandingInvoices.count ? "coral" : "white"}
+        />
+        <StatCard
+          title="Plan requests"
+          value={t?.pendingRequests ?? 0}
+          description="Waiting for the Oryx team"
+          icon={Inbox}
+          loading={isLoading}
+          href="/admin/subscription-requests"
+          tone={t?.pendingRequests ? "coral" : "white"}
         />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <TenantListCard tenants={stats.tenantList} loading={isLoading} />
-        <div className="rounded-3xl border border-[#E2EBEE] bg-white p-6 shadow-2xs lg:col-span-2">
+        <div className={cn(card, "lg:col-span-2")}>
+          {isLoading || !data ? <Skeleton className="h-[280px] w-full rounded-2xl" /> : <PlatformTrendChart trend={data.trend} />}
+        </div>
+        <div className={card}>
           {isLoading ? (
-            <Skeleton className="h-[220px] w-full rounded-2xl" />
+            <Skeleton className="h-[280px] w-full rounded-2xl" />
           ) : (
-            <StackedBarChart
-              title="Staff per restaurant"
-              segments={stats.usersByTenantSegments}
-              emptyMessage="No staff assigned to restaurants yet"
+            <OrdersDonutChart
+              title="Subscriptions"
+              segments={statusSegments}
+              centerLabel="Tenants"
+              emptyMessage="No restaurants yet"
             />
           )}
         </div>
       </div>
+
+      <div className={card}>
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="size-4 text-[#B45309]" />
+          <h3 className="text-sm font-semibold">Needs attention</h3>
+          {!isLoading && <span className="text-xs text-muted-foreground">({attention.length})</span>}
+        </div>
+        {isLoading ? (
+          <Skeleton className="mt-4 h-24 w-full rounded-2xl" />
+        ) : attention.length === 0 ? (
+          <p className="mt-4 text-sm text-muted-foreground">Every restaurant is paid up and taking orders.</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-[#E2EBEE]">
+            {attention.map((row) => (
+              <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <Link href={`/admin/subscriptions/${row.id}`} className="min-w-0 font-medium hover:underline">
+                  {row.name}
+                  <span className="ml-2 text-xs font-normal text-muted-foreground">
+                    {row.plan ?? "No plan"} · ends {formatDate(row.endsAt)}
+                  </span>
+                </Link>
+                <div className="flex flex-wrap gap-1">
+                  {row.attention.map((reason) => (
+                    <span key={reason} className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-xs font-medium text-[#92400E]">
+                      {ATTENTION[reason]}
+                    </span>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className={card}>
+        <h3 className="text-sm font-semibold">Restaurants</h3>
+        <p className="text-xs text-muted-foreground">Main restaurant with its branches, ranked by sales in the last {period}.</p>
+        {isLoading ? (
+          <Skeleton className="mt-4 h-48 w-full rounded-2xl" />
+        ) : (
+          <TenantTable rows={data?.tenants ?? []} />
+        )}
+      </div>
+    </div>
+  )
+}
+
+function TenantTable({ rows }: { rows: PlatformTenantRow[] }) {
+  if (rows.length === 0) return <p className="mt-4 text-sm text-muted-foreground">No restaurants yet.</p>
+  return (
+    <div className="mt-4 overflow-x-auto">
+      <table className="w-full min-w-[720px] text-sm">
+        <thead className="text-left text-xs text-muted-foreground">
+          <tr className="border-b border-[#E2EBEE]">
+            <th className="py-2 pr-3 font-medium">Restaurant</th>
+            <th className="py-2 pr-3 font-medium">Plan</th>
+            <th className="py-2 pr-3 text-right font-medium">Branches</th>
+            <th className="py-2 pr-3 text-right font-medium">Staff</th>
+            <th className="py-2 pr-3 text-right font-medium">Orders</th>
+            <th className="py-2 pr-3 text-right font-medium">Sales</th>
+            <th className="py-2 font-medium">Last order</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[#E2EBEE]">
+          {rows.map((row) => {
+            const status = STATUS[row.status ?? "none"]
+            return (
+              <tr key={row.id}>
+                <td className="py-3 pr-3">
+                  <Link href={`/admin/subscriptions/${row.id}`} className="font-medium hover:underline">
+                    {row.name}
+                  </Link>
+                  <div className="text-xs text-muted-foreground">
+                    {[row.city, `since ${formatDate(row.createdAt)}`].filter(Boolean).join(" · ")}
+                  </div>
+                </td>
+                <td className="py-3 pr-3">
+                  <span className="mr-2">{row.plan ?? "—"}</span>
+                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", status.badge)}>{status.label}</span>
+                </td>
+                <td className="py-3 pr-3 text-right tabular-nums">{row.branches}</td>
+                <td className="py-3 pr-3 text-right tabular-nums">{row.staff}</td>
+                <td className="py-3 pr-3 text-right tabular-nums">{row.orders.toLocaleString("id-ID")}</td>
+                <td className="py-3 pr-3 text-right tabular-nums">{formatIdr(row.gmv)}</td>
+                <td className="py-3">{formatDate(row.lastOrderAt)}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
     </div>
   )
 }

@@ -23,3 +23,4 @@ export * from "./attendance-passkey";
 export * from "./attendance-shift";
 export * from "./attendance-session";
 export * from "./subscription";
+export * from "./admin-audit-log";

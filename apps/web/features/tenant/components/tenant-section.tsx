@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { Pencil, Plus, Trash2 } from "lucide-react"
 
@@ -77,7 +78,13 @@ export function TenantSection() {
 
             {tenants.map((tenant) => (
               <tr key={tenant.id} className="border-b last:border-0 hover:bg-muted/30">
-                <td className="px-4 py-3 font-medium">{tenant.name}</td>
+                <td className="px-4 py-3 font-medium">
+                  {/* Branches open their main restaurant's hub. */}
+                  <Link href={`/admin/subscriptions/${tenant.parentTenantId ?? tenant.id}`} className="hover:underline">
+                    {tenant.name}
+                  </Link>
+                  {tenant.parentTenantId && <span className="ml-2 text-xs font-normal text-muted-foreground">Branch</span>}
+                </td>
                 <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{tenant.slug}</td>
                 <td className="px-4 py-3 text-muted-foreground">{formatDate(tenant.createdAt)}</td>
                 <td className="px-4 py-3">

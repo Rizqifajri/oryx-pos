@@ -4,7 +4,7 @@ import { env } from "@dio-sys-be/env/server";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcrypt";
 import { jwtVerify, SignJWT } from "jose";
-import { GLOBAL_ONLY_PERMISSIONS } from "../../common/constants/permissions";
+import { GLOBAL_ONLY_PERMISSIONS, isPlatformPermission } from "../../common/constants/permissions";
 import { AppError } from "../../common/errors/app-error";
 import { deleteFromR2, toImageKey } from "../../common/lib/r2";
 import type { UserContext } from "../../common/types/user-context";
@@ -473,7 +473,11 @@ export class AuthService {
       tenantId: ctx.tenantId,
       homeTenantId: user.tenantId,
       scope: roleWithPermissions.scope,
-      permissions: roleWithPermissions.permissions,
+      // Matches PermissionsGuard, so the web hides tenant pages from platform admins.
+      permissions:
+        roleWithPermissions.scope === "GLOBAL"
+          ? roleWithPermissions.permissions.filter(isPlatformPermission)
+          : roleWithPermissions.permissions,
       subscription,
       // Branches this user can switch into via X-Tenant-Id (none once the plan drops branches).
       branches:

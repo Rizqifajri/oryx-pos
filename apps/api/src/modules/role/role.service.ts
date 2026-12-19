@@ -31,7 +31,7 @@ export class RoleService {
       return await this.roleRepo.findRolesByTenantId(ctx.tenantId);
     }
 
-    return await this.roleRepo.findAllRoles();
+    return await this.roleRepo.findGlobalRoles();
   }
 
   async getRolesByTenant(ctx: UserContext, tenantId: string) {

@@ -9,14 +9,16 @@ import { SubscriptionService } from "../../modules/subscription/subscription.ser
 import { ALLOW_READ_ONLY_KEY, FEATURE_KEY } from "../decorators/require-feature.decorator";
 import { IS_PUBLIC_KEY } from "../decorators/public.decorator";
 import type { RequestWithUser } from "../types/request-with-user";
+import { AppError } from "../errors/app-error";
 
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
  * Registered globally after PermissionsGuard. For TENANT users it enforces
  * @RequireFeature(...) and, once the subscription is read-only, blocks writes
- * unless the route is @AllowWhenReadOnly(). GLOBAL users and public routes
- * pass (public guest routes check the tenant in their services).
+ * unless the route is @AllowWhenReadOnly(). GLOBAL users are refused any
+ * @RequireFeature route (those are tenant features) and otherwise pass; public
+ * routes pass (guest routes check the tenant in their services).
  */
 @Injectable()
 export class SubscriptionGuard implements CanActivate {
@@ -31,9 +33,12 @@ export class SubscriptionGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<RequestWithUser>();
     const user = request.user;
+    const feature = this.reflector.getAllAndOverride<FeatureKey | undefined>(FEATURE_KEY, targets);
+    if (user?.scope === "GLOBAL" && feature) {
+      throw new AppError("Platform admins cannot access tenant operations", 403);
+    }
     if (!user || user.scope === "GLOBAL" || !user.tenantId) return true;
 
-    const feature = this.reflector.getAllAndOverride<FeatureKey | undefined>(FEATURE_KEY, targets);
     if (feature) await this.subscriptions.assertFeature(user.tenantId, feature);
 
     if (

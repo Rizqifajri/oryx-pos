@@ -6,6 +6,7 @@ import { ArrowLeft, FileUp, Loader2, Plus } from "lucide-react"
 import { toast } from "sonner"
 import { toastApiError } from "@/lib/api-error"
 import { PageHeader } from "@/components/page-header"
+import { TenantHub } from "@/features/report/components/tenant-hub"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -151,6 +152,8 @@ export function AdminSubscriptionDetailPage({ tenantId }: { tenantId: string }) 
           </div>
         }
       />
+
+      <TenantHub tenantId={tenantId} />
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel title="Subscription">

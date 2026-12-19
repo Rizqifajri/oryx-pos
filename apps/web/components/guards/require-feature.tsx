@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useMe } from "@/features/auth/hooks/use-me"
 import { useFeature } from "@/features/subscription/hooks/use-subscription"
 import { FEATURE_LABELS, type FeatureKey } from "@/features/subscription/types"
+import { AccessDenied } from "./access-denied"
 
 /** Page-level lock for a subscription feature, with a way to ask for an upgrade. */
 export function RequireFeature({ feature, children }: { feature: FeatureKey; children: ReactNode }) {
@@ -22,6 +23,7 @@ export function RequireFeature({ feature, children }: { feature: FeatureKey; chi
       </div>
     )
   }
+  if (me?.scope === "GLOBAL") return <AccessDenied message="Platform admins manage tenants; tenant tools are for the restaurant's own team." />
   if (enabled) return <>{children}</>
 
   return (
