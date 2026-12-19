@@ -33,6 +33,7 @@ export const auditColumns: Column<AuditRow>[] = [
   { header: "Action", cell: (r) => <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{r.action}</code> },
   {
     header: "Restaurant",
+    wrap: true,
     cell: (r) =>
       r.tenantId ? (
         <Link href={`/admin/subscriptions/${r.tenantId}`} className="hover:underline">
@@ -42,7 +43,7 @@ export const auditColumns: Column<AuditRow>[] = [
         "—"
       ),
   },
-  { header: "Details", cell: (r) => <span className="line-clamp-2 max-w-md text-xs text-muted-foreground">{summary(r.details) || "—"}</span> },
+  { wrap: true, header: "Details", cell: (r) => <span className="line-clamp-2 max-w-md text-xs text-muted-foreground">{summary(r.details) || "—"}</span> },
 ]
 
 type Filters = { from: string; to: string; tenantId?: string; action?: string; page: number; limit: number }

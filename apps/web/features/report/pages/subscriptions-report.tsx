@@ -15,6 +15,7 @@ import type { SubscriptionReport, SubscriptionReportRow } from "../types"
 const columns: Column<SubscriptionReportRow>[] = [
   {
     header: "Restaurant",
+    wrap: true,
     cell: (r) => (
       <Link href={`/admin/subscriptions/${r.id}`} className="font-medium hover:underline">
         {r.name}
@@ -30,6 +31,7 @@ const columns: Column<SubscriptionReportRow>[] = [
   { header: "Last order", cell: (r) => formatDay(r.lastOrderAt), className: "whitespace-nowrap" },
   {
     header: "Attention",
+    wrap: true,
     cell: (r) => (
       <div className="flex flex-wrap gap-1">
         {r.attention.map((a) => (
@@ -79,7 +81,7 @@ export function SubscriptionsReportPage() {
         </FilterBar>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard title="MRR" value={formatIdr(t?.mrr ?? 0)} description={`ARR ${formatIdr(t?.arr ?? 0)}`} icon={TrendingUp} loading={isLoading} tone="lime" />
         <StatCard title="Paying accounts" value={t?.paying ?? 0} description={`${t?.trials ?? 0} on trial · ${t?.accounts ?? 0} total`} icon={CreditCard} loading={isLoading} tone="mint" />
         <StatCard title="Need attention" value={attentionTotal} description="Overdue, ending soon, read-only or quiet" icon={AlertTriangle} loading={isLoading} tone={attentionTotal ? "coral" : "white"} />
@@ -93,7 +95,7 @@ export function SubscriptionsReportPage() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 xl:grid-cols-3">
         <BreakdownCard title="By plan" valueLabel="accounts" loading={isLoading} items={(data?.byPlan ?? []).map((g) => ({ key: g.key, count: g.count, total: g.mrr }))} />
         <BreakdownCard
           title="By status"

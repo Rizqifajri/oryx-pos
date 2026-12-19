@@ -17,6 +17,7 @@ const hubOf = (r: OutletRow) => `/admin/subscriptions/${r.parentTenantId ?? r.id
 const columns: Column<OutletRow>[] = [
   {
     header: "Outlet",
+    wrap: true,
     cell: (r) => (
       <div className={cn(r.kind === "branch" && "pl-4")}>
         <Link href={hubOf(r)} className="font-medium hover:underline">
@@ -104,7 +105,7 @@ export function RestaurantsReportPage() {
         </FilterBar>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <StatCard title="Main restaurants" value={t?.mains ?? 0} description={`${t?.open ?? 0} of ${t?.outlets ?? 0} outlets open`} icon={Building2} loading={isLoading} tone="lime" />
         <StatCard title="Branches" value={t?.branches ?? 0} description="Outlets under a main restaurant" icon={Store} loading={isLoading} />
         <StatCard title="Staff" value={t?.staff ?? 0} description="Accounts across these outlets" icon={Users} loading={isLoading} />

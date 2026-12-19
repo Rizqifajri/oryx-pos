@@ -25,10 +25,10 @@ import { StatCard } from "../components/stat-card"
 import type { AttentionReason, PlatformTenantRow, StatSegment, SubscriptionStatus } from "../types"
 
 const PERIODS = [
-  { days: 7, label: "7 days" },
-  { days: 30, label: "30 days" },
-  { days: 90, label: "90 days" },
-  { days: 365, label: "12 months" },
+  { days: 7, label: "7 days", short: "7d" },
+  { days: 30, label: "30 days", short: "30d" },
+  { days: 90, label: "90 days", short: "90d" },
+  { days: 365, label: "12 months", short: "12m" },
 ]
 
 const STATUS: Record<SubscriptionStatus | "none", { label: string; color: string; badge: string }> = {
@@ -49,7 +49,7 @@ const ATTENTION: Record<AttentionReason, string> = {
 const formatDate = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(iso)) : "—"
 
-const card = "rounded-3xl border border-[#E2EBEE] bg-white p-6 shadow-2xs"
+const card = "min-w-0 rounded-3xl border border-[#E2EBEE] bg-white p-4 shadow-2xs sm:p-6"
 
 export function SuperAdminDashboardPage() {
   const [days, setDays] = useState(30)
@@ -70,7 +70,7 @@ export function SuperAdminDashboardPage() {
         title="Platform"
         description="Totals across every restaurant on Oryx. No tenant's own records are shown here."
         actions={
-          <div className="flex gap-1 rounded-full bg-white p-1 shadow-2xs" role="group" aria-label="Period">
+          <div className="grid w-full grid-cols-4 gap-1 rounded-full bg-white p-1 shadow-2xs sm:flex sm:w-auto" role="group" aria-label="Period">
             {PERIODS.map((p) => (
               <Button
                 key={p.days}
@@ -79,7 +79,10 @@ export function SuperAdminDashboardPage() {
                 aria-pressed={p.days === days}
                 onClick={() => setDays(p.days)}
               >
-                {p.label}
+                <span className="sm:hidden" aria-hidden>
+                  {p.short}
+                </span>
+                <span className="sr-only sm:not-sr-only">{p.label}</span>
               </Button>
             ))}
           </div>
@@ -92,7 +95,7 @@ export function SuperAdminDashboardPage() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Active restaurants"
           value={t ? `${t.activeTenants} / ${t.tenants}` : 0}
@@ -160,8 +163,8 @@ export function SuperAdminDashboardPage() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className={cn(card, "lg:col-span-2")}>
+      <div className="grid gap-6 xl:grid-cols-3">
+        <div className={cn(card, "xl:col-span-2")}>
           {isLoading || !data ? <Skeleton className="h-[280px] w-full rounded-2xl" /> : <PlatformTrendChart trend={data.trend} />}
         </div>
         <div className={card}>
@@ -245,7 +248,7 @@ function TenantTable({ rows }: { rows: PlatformTenantRow[] }) {
             const status = STATUS[row.status ?? "none"]
             return (
               <tr key={row.id}>
-                <td className="py-3 pr-3">
+                <td className="min-w-[200px] py-3 pr-3">
                   <Link href={`/admin/subscriptions/${row.id}`} className="font-medium hover:underline">
                     {row.name}
                   </Link>

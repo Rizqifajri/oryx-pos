@@ -60,14 +60,14 @@ export function TenantHub({ tenantId }: { tenantId: string }) {
           <DateRangeFilter from={range.from} to={range.to} onChange={setRange} />
         </div>
         {error && <p role="alert" className="text-sm text-destructive">{error.message}</p>}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard title="Sales" value={formatIdr(t?.total ?? 0)} description={`${t?.count ?? 0} transactions`} icon={Wallet} loading={isLoading} tone="lime" />
           <StatCard title="Orders" value={(t?.orders ?? 0).toLocaleString("id-ID")} description={`${formatIdr(t?.orderSales ?? 0)} excl. cancelled`} icon={ShoppingBag} loading={isLoading} />
           <StatCard title="QR orders" value={qr} description={SOURCE_LABELS.qr} icon={QrCode} loading={isLoading} tone="mint" />
           <StatCard title="Outlets" value={data?.outlets.length ?? 0} description={`${data?.outlets.filter((o) => o.isOpen).length ?? 0} open now`} icon={Store} loading={isLoading} />
         </div>
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2">
+        <div className="grid gap-6 xl:grid-cols-3">
+          <div className="min-w-0 rounded-3xl border border-[#E2EBEE] p-4 sm:p-6 xl:col-span-2">
             <PlatformTrendChart
               title="Per day"
               trend={data?.trend ?? []}
@@ -76,6 +76,7 @@ export function TenantHub({ tenantId }: { tenantId: string }) {
           </div>
           <BreakdownCard
             title="By payment method"
+            valueLabel="payments"
             loading={isLoading}
             items={(data?.byMethod ?? []).map((m) => ({ ...m, label: m.key.toUpperCase() }))}
           />
@@ -124,7 +125,7 @@ function ProfilePanel({ tenant }: { tenant: OutletRow }) {
 
   return (
     <section className={cn(card, "space-y-4")}>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-[#0F171A]">Profile</h2>
           <p className="text-sm text-muted-foreground">Changing the slug changes the URL in every printed QR code.</p>
@@ -194,6 +195,7 @@ function OutletsPanel({ outlets, loading, tenantId }: { outlets: OutletRow[]; lo
   const columns: Column<OutletRow>[] = [
     {
       header: "Outlet",
+      wrap: true,
       cell: (o) =>
         editing?.id === o.id ? (
           <form

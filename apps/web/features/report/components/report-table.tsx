@@ -10,6 +10,8 @@ export type Column<T> = {
   header: string
   cell: (row: T) => ReactNode
   align?: "right"
+  /** Long text (names, details): wraps between 180px and 280px instead of staying on one line. */
+  wrap?: boolean
   className?: string
 }
 
@@ -59,7 +61,15 @@ export function ReportTable<T>({
           {rows.map((row) => (
             <tr key={rowKey(row)} className={cn("border-b last:border-0 hover:bg-muted/30", loading && "opacity-60")}>
               {columns.map((c) => (
-                <td key={c.header} className={cn("px-4 py-3", c.align === "right" && "text-right tabular-nums", c.className)}>
+                <td
+                  key={c.header}
+                  className={cn(
+                    "px-4 py-3",
+                    c.wrap ? "min-w-[180px] max-w-[280px]" : "whitespace-nowrap",
+                    c.align === "right" && "text-right tabular-nums",
+                    c.className,
+                  )}
+                >
                   {c.cell(row)}
                 </td>
               ))}

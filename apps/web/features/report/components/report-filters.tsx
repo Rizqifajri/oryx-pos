@@ -21,7 +21,8 @@ export function FilterBar({ children }: { children: ReactNode }) {
 
 function Labeled({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
+    // Full width on phones, natural width beside other filters from sm up.
+    <div className="flex w-full min-w-0 flex-col gap-1 sm:w-auto">
       <label htmlFor={htmlFor} className="text-xs font-medium text-muted-foreground">
         {label}
       </label>
@@ -53,28 +54,33 @@ export function DateRangeFilter({
   return (
     <Labeled label={label} htmlFor="range-from">
       <div className="flex flex-wrap items-center gap-2">
-        <Input
-          id="range-from"
-          type="date"
-          required
-          value={from}
-          max={to}
-          aria-label="From"
-          className="w-[150px]"
-          onChange={(e) => e.target.value && onChange({ from: e.target.value, to })}
-        />
-        <span className="text-muted-foreground">–</span>
-        <Input
-          type="date"
-          required
-          value={to}
-          min={from}
-          max={isoDay(0)}
-          aria-label="To"
-          className="w-[150px]"
-          onChange={(e) => e.target.value && onChange({ from, to: e.target.value })}
-        />
-        <div className="flex gap-1" role="group" aria-label="Quick ranges">
+        {/* Stacked on a phone (a native date field needs ~150px to show the year), side by side from sm. */}
+        <div className="grid w-full gap-2 sm:flex sm:w-auto sm:items-center">
+          <Input
+            id="range-from"
+            type="date"
+            required
+            value={from}
+            max={to}
+            aria-label="From"
+            className="text-sm sm:w-40"
+            onChange={(e) => e.target.value && onChange({ from: e.target.value, to })}
+          />
+          <span className="hidden text-muted-foreground sm:inline" aria-hidden>
+            –
+          </span>
+          <Input
+            type="date"
+            required
+            value={to}
+            min={from}
+            max={isoDay(0)}
+            aria-label="To"
+            className="text-sm sm:w-40"
+            onChange={(e) => e.target.value && onChange({ from, to: e.target.value })}
+          />
+        </div>
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Quick ranges">
           {PRESETS.map((p) => (
             <Button key={p.label} type="button" size="sm" variant="ghost" onClick={() => onChange(defaultRange(p.days))}>
               {p.label}
@@ -97,7 +103,7 @@ export function FilterSelect({
   onChange,
   options,
   allLabel = "All",
-  className = "w-44",
+  className = "w-full sm:w-44",
 }: {
   label: string
   value: string | undefined
@@ -132,7 +138,7 @@ export function SearchFilter({ value, onChange, placeholder = "Search…" }: { v
         id="report-search"
         value={value ?? ""}
         placeholder={placeholder}
-        className="w-52"
+        className="w-full sm:w-52"
         onChange={(e) => onChange(e.target.value || undefined)}
       />
     </Labeled>
@@ -160,7 +166,7 @@ export function OutletFilter({
         label="Restaurant"
         value={tenantId}
         allLabel="All restaurants"
-        className="w-52"
+        className="w-full sm:w-52"
         options={mains.map((t) => ({ value: t.id, label: t.name }))}
         onChange={(v) => onChange({ tenantId: v, branchId: undefined })}
       />
@@ -191,7 +197,7 @@ export function ExportButton({ path, params }: { path: string; params: ReportPar
     }
   }
   return (
-    <Button variant="outline" onClick={run} disabled={busy} className="ml-auto">
+    <Button variant="outline" onClick={run} disabled={busy} className="w-full sm:ml-auto sm:w-auto">
       <Download className="size-4" />
       {busy ? "Exporting…" : "Export CSV"}
     </Button>

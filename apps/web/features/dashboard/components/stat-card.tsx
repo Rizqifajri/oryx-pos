@@ -32,7 +32,8 @@ export function StatCard({
   const card = (
     <div
       className={cn(
-        "flex h-full flex-col justify-between rounded-3xl border p-5 shadow-2xs transition",
+        // @container: the value sizes to the card, not the screen (grids range from 1 to 5 columns).
+        "@container flex h-full min-w-0 flex-col justify-between rounded-3xl border p-5 shadow-2xs transition",
         TONE_STYLES[tone],
         href && "hover:-translate-y-0.5 hover:shadow-sm",
       )}
@@ -47,7 +48,13 @@ export function StatCard({
         {loading ? (
           <Skeleton className="h-8 w-20 bg-black/10" />
         ) : (
-          <p className="text-3xl font-bold tracking-tight tabular-nums">{value}</p>
+          <p
+            className="leading-tight font-bold tracking-tight tabular-nums wrap-break-word"
+            // Sized so the value fits one line of this card: a bold digit is ~0.5em, cqw = 1% of the card's width.
+            style={{ fontSize: `clamp(0.75rem, ${(190 / Math.max(String(value).length, 1)).toFixed(2)}cqw, 1.875rem)` }}
+          >
+            {value}
+          </p>
         )}
         <p className="mt-1 truncate text-xs opacity-75">{description}</p>
       </div>
@@ -56,7 +63,7 @@ export function StatCard({
 
   if (!href) return card
   return (
-    <Link href={href} className="block rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <Link href={href} className="block min-w-0 rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
       {card}
     </Link>
   )

@@ -14,6 +14,9 @@ const PLATFORM_METRICS: Record<string, MetricDef> = {
   signups: { label: "New tenants" },
 }
 const formatCount = (n: number) => n.toLocaleString("id-ID")
+// Axis ticks only ("3,5 M", "40 jt"): fits the axis; the tooltip keeps the full Rp amount.
+const compactIdr = (cents: number) =>
+  new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 }).format(cents / 100)
 
 const shortDate = (iso: string) =>
   new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso))
@@ -39,7 +42,7 @@ export function PlatformTrendChart({
     <div className="flex h-full flex-col">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">{title}</h3>
-        <div className="flex gap-1" role="group" aria-label="Metric">
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Metric">
           {keys.map((key) => (
             <Button
               key={key}
@@ -60,9 +63,9 @@ export function PlatformTrendChart({
           <YAxis
             tickLine={false}
             axisLine={false}
-            width={money ? 84 : 32}
+            width={48}
             allowDecimals={false}
-            tickFormatter={(v: number) => (money ? formatIdr(v) : String(v))}
+            tickFormatter={(v: number) => (money ? compactIdr(v) : formatCount(v))}
           />
           <ChartTooltip
             cursor={false}

@@ -11,6 +11,7 @@ import type { OutletRow, UsageReport } from "../types"
 const columns: Column<OutletRow>[] = [
   {
     header: "Outlet",
+    wrap: true,
     cell: (r) => (
       <div>
         <span className="font-medium">{r.name}</span>
@@ -50,7 +51,7 @@ export function UsageReportPage() {
         </FilterBar>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <StatCard title="Menu items" value={t?.menus ?? 0} description={`${t?.categories ?? 0} categories`} icon={BookOpen} loading={isLoading} tone="lime" />
         <StatCard title="Tables" value={t?.tables ?? 0} description={`Across ${t?.outlets ?? 0} outlets`} icon={LayoutGrid} loading={isLoading} />
         <StatCard title="Staff" value={t?.staff ?? 0} description="Accounts at outlets" icon={Users} loading={isLoading} />
