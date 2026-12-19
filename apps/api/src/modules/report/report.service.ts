@@ -19,6 +19,14 @@ const countBy = (rows: { accountId: string; n: number }[]) =>
 
 const sum = <T>(rows: T[], pick: (r: T) => number) => rows.reduce((s, r) => s + pick(r), 0);
 
+/** One page of rows already filtered in memory; totals are computed over all of them by the caller. */
+const pageOf = <T>(rows: T[], q: { page: number; limit: number }) => ({
+  rows: rows.slice((q.page - 1) * q.limit, q.page * q.limit),
+  page: q.page,
+  limit: q.limit,
+  total: rows.length,
+});
+
 const includes = (haystack: string | null | undefined, needle?: string) =>
   !needle || (haystack ?? "").toLowerCase().includes(needle.toLowerCase());
 
@@ -235,10 +243,11 @@ export class ReportService {
   }
 
   /** shortcut: filters run in memory over every outlet, move them to SQL past a few thousand tenants. */
-  async tenants(q: TenantReportQuery) {
+  private async filteredOutlets(q: TenantReportQuery) {
     const all = await this.outletRows(q.from, q.to);
     const rows = all.filter(
       (r) =>
+        (!q.tenantId || r.id === q.tenantId || r.parentTenantId === q.tenantId) &&
         (!q.kind || r.kind === q.kind) &&
         (!q.status || (r.status ?? "none") === q.status) &&
         (!q.planId || r.planId === q.planId) &&
@@ -248,6 +257,11 @@ export class ReportService {
         (!q.signupFrom || r.createdAt >= q.signupFrom) &&
         (!q.signupTo || r.createdAt <= q.signupTo),
     );
+    return { all, rows };
+  }
+
+  async tenants(q: TenantReportQuery) {
+    const { all, rows } = await this.filteredOutlets(q);
     const distinct = (pick: (r: (typeof all)[number]) => string | null) =>
       [...new Set(all.map(pick).filter((v): v is string => !!v))].sort();
     return {
@@ -262,12 +276,12 @@ export class ReportService {
         gmv: sum(rows, (r) => r.gmv),
       },
       options: { cities: distinct((r) => r.city), businessTypes: distinct((r) => r.businessType) },
-      rows,
+      ...pageOf(rows, q),
     };
   }
 
   async tenantsCsv(q: TenantReportQuery): Promise<CsvFile> {
-    const { rows } = await this.tenants(q);
+    const { rows } = await this.filteredOutlets(q);
     type Row = (typeof rows)[number];
     const columns: CsvColumn<Row>[] = [
       ["Restaurant", (r) => r.restaurant],
@@ -315,11 +329,15 @@ export class ReportService {
 
   // ─── Usage ──────────────────────────────────────────────────────────────
 
-  async usage(q: UsageReportQuery) {
+  private async usageRows(q: UsageReportQuery) {
     const ids = q.tenantId ? await this.repo.branchIdsOf(q.tenantId) : undefined;
-    const rows = (await this.outletRows(q.from, q.to, ids)).filter(
+    return (await this.outletRows(q.from, q.to, ids)).filter(
       (r) => includes(r.name, q.search) || includes(r.restaurant, q.search),
     );
+  }
+
+  async usage(q: UsageReportQuery) {
+    const rows = await this.usageRows(q);
     const rated = rows.filter((r) => r.avgRating !== null);
     return {
       period: { from: q.from, to: q.to },
@@ -337,12 +355,12 @@ export class ReportService {
           ? Math.round((sum(rated, (r) => r.avgRating! * r.feedbackCount) / sum(rated, (r) => r.feedbackCount)) * 100) / 100
           : null,
       },
-      rows,
+      ...pageOf(rows, q),
     };
   }
 
   async usageCsv(q: UsageReportQuery): Promise<CsvFile> {
-    const { rows } = await this.usage(q);
+    const rows = await this.usageRows(q);
     type Row = (typeof rows)[number];
     const columns: CsvColumn<Row>[] = [
       ["Restaurant", (r) => r.restaurant],
@@ -364,15 +382,20 @@ export class ReportService {
 
   // ─── Subscriptions & invoices ──────────────────────────────────────────
 
-  async subscriptions(q: SubscriptionReportQuery) {
+  private async subscriptionRows(q: SubscriptionReportQuery) {
     const now = new Date();
-    const [all, requests] = await Promise.all([this.accountRows(isoDaysAgo(now, 29), now), this.repo.requestsByStatus()]);
-    const rows = all.filter(
+    const all = await this.accountRows(isoDaysAgo(now, 29), now);
+    return all.filter(
       (r) =>
+        (!q.tenantId || r.id === q.tenantId) &&
         (!q.status || r.status === q.status) &&
         (!q.planId || r.planId === q.planId) &&
         (!q.attention || r.attention.includes(q.attention)),
     );
+  }
+
+  async subscriptions(q: SubscriptionReportQuery) {
+    const [rows, requests] = await Promise.all([this.subscriptionRows(q), this.repo.requestsByStatus()]);
     const group = <K extends string>(key: (r: (typeof rows)[number]) => K) => {
       const out = new Map<K, { key: K; count: number; mrr: number }>();
       for (const r of rows) {
@@ -399,12 +422,12 @@ export class ReportService {
       byCycle: group((r) => r.billingCycle ?? "none"),
       attention,
       requests: Object.fromEntries(requests.map((r) => [r.key, r.count])),
-      rows,
+      ...pageOf(rows, q),
     };
   }
 
   async subscriptionsCsv(q: SubscriptionReportQuery): Promise<CsvFile> {
-    const { rows } = await this.subscriptions(q);
+    const rows = await this.subscriptionRows(q);
     type Row = (typeof rows)[number];
     const columns: CsvColumn<Row>[] = [
       ["Restaurant", (r) => r.name],

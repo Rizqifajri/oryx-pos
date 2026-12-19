@@ -49,6 +49,19 @@ const ATTENTION: Record<AttentionReason, string> = {
 const formatDate = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(iso)) : "—"
 
+// The dashboard previews the top of each list; the reports page through all of it.
+const ATTENTION_PREVIEW = 8
+const TOP_RESTAURANTS = 10
+
+/** "See all" link in a card header. */
+function SeeAll({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} className="ml-auto shrink-0 text-xs font-medium text-[#0F171A] underline-offset-4 hover:underline">
+      {label} →
+    </Link>
+  )
+}
+
 const card = "min-w-0 rounded-3xl border border-[#E2EBEE] bg-white p-4 shadow-2xs sm:p-6"
 
 export function SuperAdminDashboardPage() {
@@ -186,6 +199,7 @@ export function SuperAdminDashboardPage() {
           <AlertTriangle className="size-4 text-[#B45309]" />
           <h3 className="text-sm font-semibold">Needs attention</h3>
           {!isLoading && <span className="text-xs text-muted-foreground">({attention.length})</span>}
+          {attention.length > ATTENTION_PREVIEW && <SeeAll href="/admin/reports/subscriptions" label={`See all ${attention.length}`} />}
         </div>
         {isLoading ? (
           <Skeleton className="mt-4 h-24 w-full rounded-2xl" />
@@ -193,7 +207,7 @@ export function SuperAdminDashboardPage() {
           <p className="mt-4 text-sm text-muted-foreground">Every restaurant is paid up and taking orders.</p>
         ) : (
           <ul className="mt-4 divide-y divide-[#E2EBEE]">
-            {attention.map((row) => (
+            {attention.slice(0, ATTENTION_PREVIEW).map((row) => (
               <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <Link href={`/admin/subscriptions/${row.id}`} className="min-w-0 font-medium hover:underline">
                   {row.name}
@@ -215,12 +229,19 @@ export function SuperAdminDashboardPage() {
       </div>
 
       <div className={card}>
-        <h3 className="text-sm font-semibold">Restaurants</h3>
-        <p className="text-xs text-muted-foreground">Main restaurant with its branches, ranked by sales in the last {period}.</p>
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <h3 className="text-sm font-semibold">Top restaurants</h3>
+          {(data?.tenants.length ?? 0) > TOP_RESTAURANTS && (
+            <SeeAll href="/admin/reports/restaurants" label={`See all ${data!.tenants.length}`} />
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          The {TOP_RESTAURANTS} main restaurants (with their branches) with the most sales in the last {period}.
+        </p>
         {isLoading ? (
           <Skeleton className="mt-4 h-48 w-full rounded-2xl" />
         ) : (
-          <TenantTable rows={data?.tenants ?? []} />
+          <TenantTable rows={(data?.tenants ?? []).slice(0, TOP_RESTAURANTS)} />
         )}
       </div>
     </div>

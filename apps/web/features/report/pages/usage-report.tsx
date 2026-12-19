@@ -4,7 +4,7 @@ import { BookOpen, CalendarCheck, LayoutGrid, MessageSquareHeart, Users } from "
 import { StatCard } from "@/features/dashboard/components/stat-card"
 import { DateRangeFilter, ExportButton, FilterBar, OutletFilter, SearchFilter } from "../components/report-filters"
 import { ReportPage } from "../components/report-page"
-import { type Column, ReportTable } from "../components/report-table"
+import { type Column, Pagination, ReportTable } from "../components/report-table"
 import { defaultRange, useFilters, useReport } from "../hooks/use-report"
 import type { OutletRow, UsageReport } from "../types"
 
@@ -30,10 +30,10 @@ const columns: Column<OutletRow>[] = [
   { header: "Avg rating", align: "right", cell: (r) => (r.avgRating === null ? "—" : `${r.avgRating.toFixed(1)} ★`) },
 ]
 
-type Filters = { from: string; to: string; tenantId?: string; search?: string; page?: number }
+type Filters = { from: string; to: string; tenantId?: string; search?: string; page: number; limit: number }
 
 export function UsageReportPage() {
-  const [f, set] = useFilters<Filters>(defaultRange(30))
+  const [f, set] = useFilters<Filters>({ ...defaultRange(30), page: 1, limit: 25 })
   const { data, isLoading, isFetching, error } = useReport<UsageReport>("usage", f)
   const t = data?.totals
 
@@ -67,6 +67,7 @@ export function UsageReportPage() {
       </div>
 
       <ReportTable columns={columns} rows={data?.rows ?? []} rowKey={(r) => r.id} loading={isFetching} minWidth={1000} />
+      {data && <Pagination page={f.page} limit={f.limit} total={data.total} onPage={(page) => set({ page })} />}
     </ReportPage>
   )
 }

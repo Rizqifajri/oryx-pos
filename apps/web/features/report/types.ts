@@ -82,14 +82,13 @@ export type OutletRow = {
   avgRating: number | null
 }
 
-export type TenantReport = {
+export type TenantReport = Paged<OutletRow> & {
   period: Period
   totals: { outlets: number; mains: number; branches: number; open: number; staff: number; orders: number; gmv: number }
   options: { cities: string[]; businessTypes: string[] }
-  rows: OutletRow[]
 }
 
-export type UsageReport = {
+export type UsageReport = Paged<OutletRow> & {
   period: Period
   totals: {
     outlets: number
@@ -102,7 +101,6 @@ export type UsageReport = {
     feedbackCount: number
     avgRating: number | null
   }
-  rows: OutletRow[]
 }
 
 export type SubscriptionReportRow = {
@@ -125,14 +123,13 @@ export type SubscriptionReportRow = {
   attention: AttentionReason[]
 }
 export type GroupRow = { key: string; count: number; mrr: number }
-export type SubscriptionReport = {
+export type SubscriptionReport = Paged<SubscriptionReportRow> & {
   totals: { accounts: number; mrr: number; arr: number; paying: number; trials: number }
   byPlan: GroupRow[]
   byStatus: GroupRow[]
   byCycle: GroupRow[]
   attention: Partial<Record<AttentionReason, number>>
   requests: Partial<Record<"new" | "contacted" | "invoiced" | "done" | "rejected", number>>
-  rows: SubscriptionReportRow[]
 }
 
 export type InvoiceStatus = "draft" | "sent" | "paid" | "void"

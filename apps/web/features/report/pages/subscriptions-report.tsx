@@ -6,9 +6,9 @@ import { StatCard } from "@/features/dashboard/components/stat-card"
 import { useAdminPlans } from "@/features/subscription/hooks/use-admin-subscriptions"
 import { formatIdr } from "@/lib/format"
 import { BreakdownCard } from "../components/breakdown-card"
-import { ExportButton, FilterBar, FilterSelect } from "../components/report-filters"
+import { ExportButton, FilterBar, FilterSelect, OutletFilter } from "../components/report-filters"
 import { ATTENTION_LABELS, formatDay, ReportPage, SUBSCRIPTION_LABELS } from "../components/report-page"
-import { type Column, ReportTable } from "../components/report-table"
+import { type Column, Pagination, ReportTable } from "../components/report-table"
 import { useFilters, useReport } from "../hooks/use-report"
 import type { SubscriptionReport, SubscriptionReportRow } from "../types"
 
@@ -44,10 +44,10 @@ const columns: Column<SubscriptionReportRow>[] = [
   },
 ]
 
-type Filters = { status?: string; planId?: string; attention?: string; page?: number }
+type Filters = { tenantId?: string; status?: string; planId?: string; attention?: string; page: number; limit: number }
 
 export function SubscriptionsReportPage() {
-  const [f, set] = useFilters<Filters>({})
+  const [f, set] = useFilters<Filters>({ page: 1, limit: 25 })
   const { data, isLoading, isFetching, error } = useReport<SubscriptionReport>("subscriptions", f)
   const { data: plans = [] } = useAdminPlans()
   const t = data?.totals
@@ -60,6 +60,7 @@ export function SubscriptionsReportPage() {
       error={error}
       filters={
         <FilterBar>
+          <OutletFilter tenantId={f.tenantId} withBranch={false} onChange={({ tenantId }) => set({ tenantId })} />
           <FilterSelect
             label="Status"
             value={f.status}
@@ -112,6 +113,7 @@ export function SubscriptionsReportPage() {
       </div>
 
       <ReportTable columns={columns} rows={data?.rows ?? []} rowKey={(r) => r.id} loading={isFetching} minWidth={1000} />
+      {data && <Pagination page={f.page} limit={f.limit} total={data.total} onPage={(page) => set({ page })} />}
     </ReportPage>
   )
 }
