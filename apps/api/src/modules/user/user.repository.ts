@@ -4,11 +4,12 @@ import type { DbOrTx } from "@dio-sys-be/db";
 import {
   attendanceSessions,
   roles,
+  tenants,
   userBranchAccess,
   userPermissionOverrides,
   users,
 } from "@dio-sys-be/db/schema";
-import { count, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { count, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { DRIZZLE } from "../../database/database.module";
 
 /**
@@ -28,10 +29,12 @@ const safeUserFields = {
   createdAt: users.createdAt,
 };
 
-// Lists also name the role and count the user's personal permission exceptions.
+// Lists also name the role and outlet (with its main restaurant for a branch) and count personal permission exceptions.
 const listFields = {
   ...safeUserFields,
   roleName: roles.name,
+  tenantName: tenants.name,
+  parentTenantName: sql<string | null>`(select p.name from ${tenants} p where p.id = ${tenants.parentTenantId})`,
   overrideCount: sql<number>`(select count(*)::int from ${userPermissionOverrides} where ${userPermissionOverrides.userId} = ${users.id})`,
 };
 
@@ -39,9 +42,9 @@ const listFields = {
 export class UserRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Db) {}
 
-  /** Platform admins (no tenant). Tenant staff are listed per tenant. */
-  async findPlatformUsers() {
-    return this.list(isNull(users.tenantId));
+  /** Every account: the Oryx team and the staff of every tenant. */
+  async findAllUsers() {
+    return this.list();
   }
 
   async findUsersByTenantId(tenantId: string) {
@@ -57,11 +60,12 @@ export class UserRepository {
     return this.list(eq(users.roleId, roleId));
   }
 
-  private list(where: SQL) {
+  private list(where?: SQL) {
     return this.db
       .select(listFields)
       .from(users)
       .innerJoin(roles, eq(roles.id, users.roleId))
+      .leftJoin(tenants, eq(tenants.id, users.tenantId))
       .where(where)
       .orderBy(users.name);
   }

@@ -5,6 +5,10 @@ export type User = {
   tenantId: string
   roleId: string
   roleName: string
+  /** Null for Oryx team accounts. */
+  tenantName: string | null
+  /** Set when the user's outlet is a branch. */
+  parentTenantName: string | null
   name: string
   email: string
   emailVerifiedAt?: string | null

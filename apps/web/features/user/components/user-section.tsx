@@ -43,6 +43,10 @@ export const STATUS_BADGE: Record<Exclude<StatusFilter, "all">, { label: string;
   suspended: { label: "Suspended", className: "bg-red-50 text-red-700 ring-red-600/20" },
 }
 
+/** "Main restaurant · Branch", or the Oryx team for platform accounts. */
+export const outletLabel = (u: User) =>
+  u.tenantName ? [u.parentTenantName, u.tenantName].filter(Boolean).join(" · ") : "Oryx team"
+
 interface UserSectionProps {
   tenantId?: string | null
 }
@@ -62,9 +66,12 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
   // Master users see staff of every outlet; name each row's outlet.
   const { data: me } = useMe()
   const branches = me?.branches ?? []
-  const showOutlet = me?.scope === "TENANT" && branches.length > 0
-  const outletName = (tenantId: string) =>
-    branches.find((b) => b.id === tenantId)?.name ?? "Main outlet"
+  const isMaster = me?.scope === "TENANT" && branches.length > 0
+  // Platform admins see every tenant's staff at once; name each row's restaurant.
+  const allTenants = me?.scope === "GLOBAL" && !tenantId
+  const showOutlet = isMaster || allTenants
+  const outletName = (user: User) =>
+    allTenants ? outletLabel(user) : (branches.find((b) => b.id === user.tenantId)?.name ?? "Main outlet")
 
   const apiError = error as ApiError | null
 
@@ -78,11 +85,11 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
     const q = search.trim().toLowerCase()
     return users.filter(
       (u) =>
-        (!q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)) &&
+        (!q || `${u.name} ${u.email} ${allTenants ? outletLabel(u) : ""}`.toLowerCase().includes(q)) &&
         (roleFilter === "all" || u.roleName === roleFilter) &&
         (statusFilter === "all" || statusOf(u) === statusFilter),
     )
-  }, [users, search, roleFilter, statusFilter])
+  }, [users, search, roleFilter, statusFilter, allTenants])
   const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   // Any filter change goes back to the first page.
   const filter = <T,>(set: (v: T) => void) => (v: T) => {
@@ -110,7 +117,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
         <Input
           value={search}
           onChange={(e) => filter(setSearch)(e.target.value)}
-          placeholder="Search name or email"
+          placeholder={allTenants ? "Search name, email or restaurant" : "Search name or email"}
           aria-label="Search users"
           className="sm:max-w-64"
         />
@@ -154,7 +161,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
               <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Email</th>
               <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Role</th>
               {showOutlet && (
-                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Outlet</th>
+                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{allTenants ? "Restaurant" : "Outlet"}</th>
               )}
               <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Last sign-in</th>
               <th className="px-4 py-2.5 text-right font-medium text-muted-foreground">Actions</th>
@@ -242,14 +249,14 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
                     )}
                   </td>
                   {showOutlet && (
-                    <td className="px-4 py-3 text-muted-foreground">{outletName(user.tenantId)}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{outletName(user)}</td>
                   )}
                   <td className="px-4 py-3 text-muted-foreground text-xs">
                     {user.lastLoginAt ? formatDate(user.lastLoginAt) : "Never"}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1">
-                      {showOutlet &&
+                      {isMaster &&
                         user.tenantId === me?.homeTenantId &&
                         role?.permissions?.some((p) => p.name === "branch:list") &&
                         !role.permissions.some((p) => p.name === "branch:manage") && (
@@ -260,7 +267,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
                           </Button>
                         </PermissionGuard>
                       )}
-                      {showOutlet && canDelete && (
+                      {isMaster && canDelete && (
                         <PermissionGuard permissions={PERMISSIONS.BRANCH_MANAGE}>
                           <Button size="icon-sm" variant="ghost" onClick={() => setMoveTarget(user)}>
                             <ArrowRightLeft />

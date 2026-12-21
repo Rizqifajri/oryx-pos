@@ -14,7 +14,11 @@ export function UsersPage() {
     <div className="space-y-6 p-6">
       <PageHeader
         title="Users"
-        description="Staff accounts. What each person can do comes from their role."
+        description={
+          me?.scope === "GLOBAL"
+            ? "Every account: the Oryx team and the staff of every restaurant. Pick a restaurant to add staff to it."
+            : "Staff accounts. What each person can do comes from their role."
+        }
         actions={me && <TenantFilter value={selectedTenantId} onChange={setSelectedTenantId} outlets />}
       />
       <UserSection tenantId={selectedTenantId} />

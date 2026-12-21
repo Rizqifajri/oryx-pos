@@ -23,7 +23,7 @@ import { toastApiError } from "@/lib/api-error"
 import { cn } from "@/lib/utils"
 
 import { UserAccessPanel } from "../components/user-access-panel"
-import { STATUS_BADGE, statusOf } from "../components/user-section"
+import { outletLabel, STATUS_BADGE, statusOf } from "../components/user-section"
 import { UserFormDialog } from "../components/user-form-dialog"
 import { useDeleteUser, useResendInvite, useUser, useUserAccess, useUserAction } from "../hooks/use-users"
 
@@ -86,10 +86,7 @@ export function UserDetailPage({ id }: { id: string }) {
       ? "This user has access you don't have, so you can only look."
       : "You need user management permission to change access."
 
-  const outletName =
-    user.tenantId === null
-      ? "Oryx platform"
-      : (me.branches.find((b) => b.id === user.tenantId)?.name ?? "Main outlet")
+  const outletName = outletLabel(user)
   const showBranches = me.scope === "TENANT" && me.branches.length > 0 && user.tenantId === me.homeTenantId
 
   function run(action: "suspend" | "reactivate" | "sign-out") {
@@ -135,7 +132,7 @@ export function UserDetailPage({ id }: { id: string }) {
           <dl className="grid gap-4 rounded-2xl border bg-white p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
             <Info label="Email">{user.email}</Info>
             <Info label="Role">{user.roleName}</Info>
-            <Info label="Outlet">{outletName}</Info>
+            <Info label={me.scope === "GLOBAL" ? "Restaurant" : "Outlet"}>{outletName}</Info>
             <Info label="Status">{status === "invited" ? "Invited, not activated yet" : status === "suspended" ? "Suspended" : "Active"}</Info>
             <Info label="Last sign-in">{formatDateTime(user.lastLoginAt)}</Info>
             <Info label="Personal exceptions">{user.overrideCount > 0 ? `${user.overrideCount} (see Access)` : "None"}</Info>

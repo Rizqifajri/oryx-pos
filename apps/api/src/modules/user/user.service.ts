@@ -76,7 +76,8 @@ export class UserService {
       return await this.userRepo.findUsersByTenantId(ctx.tenantId);
     }
 
-    return await this.userRepo.findPlatformUsers();
+    // shortcut: platform admins get every account in one response; add server-side search/paging past a few thousand users.
+    return await this.userRepo.findAllUsers();
   }
 
   async getUsersByTenant(ctx: UserContext, tenantId: string) {
