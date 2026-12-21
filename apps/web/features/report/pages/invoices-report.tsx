@@ -34,7 +34,7 @@ const columns: Column<InvoiceRow>[] = [
 type Filters = { from: string; to: string; tenantId?: string; status?: InvoiceStatus; page: number; limit: number }
 
 export function InvoicesReportPage() {
-  const [f, set] = useFilters<Filters>({ ...defaultRange(366), page: 1, limit: 50 })
+  const [f, set] = useFilters<Filters>({ ...defaultRange(30), page: 1, limit: 50 })
   const { data, isLoading, isFetching, error } = useReport<InvoiceReport>("invoices", f)
   const of = (status: InvoiceStatus) => data?.byStatus.find((s) => s.key === status)
 
