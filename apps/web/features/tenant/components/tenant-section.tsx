@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ConfirmationModal } from "@/components/confirmation-modals"
 import { PermissionGuard } from "@/components/guards"
 import { PERMISSIONS } from "@/constants/permissions"
+import { OutletFilter } from "@/features/report/components/report-filters"
 
 import { useTenants, useDeleteTenant } from "../hooks/use-tenants"
 import { TenantFormDialog } from "./tenant-form-dialog"
@@ -19,7 +20,10 @@ function formatDate(iso: string) {
 }
 
 export function TenantSection() {
-  const { data: tenants = [], isLoading } = useTenants()
+  const { data: all = [], isLoading } = useTenants()
+  // A picked restaurant shows with its branches.
+  const [tenantId, setTenantId] = useState<string | undefined>()
+  const tenants = tenantId ? all.filter((t) => t.id === tenantId || t.parentTenantId === tenantId) : all
   const { mutate: deleteTenant, isPending: deleting } = useDeleteTenant()
 
   const [formOpen, setFormOpen] = useState(false)
@@ -38,7 +42,8 @@ export function TenantSection() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-end">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <OutletFilter tenantId={tenantId} withBranch={false} onChange={(v) => setTenantId(v.tenantId)} />
         <PermissionGuard permissions={PERMISSIONS.TENANT_CREATE}>
           <Button size="sm" onClick={openAdd}>
             <Plus />

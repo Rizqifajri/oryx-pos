@@ -6,6 +6,7 @@ import { toastApiError } from "@/lib/api-error"
 import { PageHeader } from "@/components/page-header"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { OutletFilter } from "@/features/report/components/report-filters"
 import { useAdminRequests, useUpdateRequest } from "../hooks/use-admin-subscriptions"
 import { formatDay, type RequestStatus } from "../types"
 import { RequestStatusSelect } from "./admin-subscription-detail-page"
@@ -13,7 +14,9 @@ import { RequestStatusSelect } from "./admin-subscription-detail-page"
 /** GLOBAL: the inbox of plan requests (the same ones emailed to the Oryx team). */
 export function AdminRequestsPage() {
   const [status, setStatus] = useState<RequestStatus | "all">("new")
-  const { data = [], isLoading } = useAdminRequests(status === "all" ? undefined : status)
+  const [tenantId, setTenantId] = useState<string | undefined>()
+  const { data: all = [], isLoading } = useAdminRequests(status === "all" ? undefined : status)
+  const data = tenantId ? all.filter((r) => r.tenantId === tenantId) : all
   const update = useUpdateRequest()
 
   return (
@@ -22,19 +25,22 @@ export function AdminRequestsPage() {
         title="Plan Requests"
         description="Sign-ups, upgrades and renewals. Contact the client, send the official invoice, then record it on the tenant's subscription."
         actions={
-          <Select value={status} onValueChange={(v) => setStatus(v as RequestStatus | "all")}>
-            <SelectTrigger className="w-40 capitalize">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All</SelectItem>
-              {(["new", "contacted", "invoiced", "done", "rejected"] as const).map((s) => (
-                <SelectItem key={s} value={s} className="capitalize">
-                  {s}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-end">
+            <OutletFilter tenantId={tenantId} withBranch={false} onChange={(v) => setTenantId(v.tenantId)} />
+            <Select value={status} onValueChange={(v) => setStatus(v as RequestStatus | "all")}>
+              <SelectTrigger className="w-40 capitalize" aria-label="Status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All</SelectItem>
+                {(["new", "contacted", "invoiced", "done", "rejected"] as const).map((s) => (
+                  <SelectItem key={s} value={s} className="capitalize">
+                    {s}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         }
       />
 
