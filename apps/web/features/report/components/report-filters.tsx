@@ -11,6 +11,7 @@ import { PERMISSIONS } from "@/constants/permissions"
 import { useHasPermission } from "@/features/auth/hooks/use-permissions"
 import { useTenants } from "@/features/tenant/hooks/use-tenants"
 import { toastApiError } from "@/lib/api-error"
+import { SearchBar } from "@/components/search-bar"
 import { cn } from "@/lib/utils"
 import type { ApiError } from "@/lib/api"
 import { defaultRange, downloadReportCsv, isoDay, MAX_RANGE_DAYS, shiftDay, type ReportParams } from "../hooks/use-report"
@@ -259,13 +260,7 @@ export function SearchSelect({
 export function SearchFilter({ value, onChange, placeholder = "Search…" }: { value?: string; onChange: (v: string | undefined) => void; placeholder?: string }) {
   return (
     <Labeled label="Search" htmlFor="report-search">
-      <Input
-        id="report-search"
-        value={value ?? ""}
-        placeholder={placeholder}
-        className="w-full sm:w-52"
-        onChange={(e) => onChange(e.target.value || undefined)}
-      />
+      <SearchBar id="report-search" value={value ?? ""} placeholder={placeholder} onSearch={(v) => onChange(v || undefined)} />
     </Labeled>
   )
 }

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { PageHeader } from "@/components/page-header"
-import { Input } from "@/components/ui/input"
+import { SearchBar } from "@/components/search-bar"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAdminSubscriptions } from "../hooks/use-admin-subscriptions"
@@ -37,12 +37,7 @@ export function AdminSubscriptionsPage() {
       />
 
       <div className="flex flex-wrap gap-2">
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search tenant…"
-          className="max-w-xs"
-        />
+        <SearchBar value={query} onSearch={setQuery} placeholder="Search tenant…" />
         <Select value={filter} onValueChange={(v) => setFilter(v as Filter)}>
           <SelectTrigger className="w-44">
             <SelectValue />
