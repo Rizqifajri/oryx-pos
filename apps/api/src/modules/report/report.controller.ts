@@ -20,7 +20,8 @@ import {
 } from "./report.schema";
 import { ReportService } from "./report.service";
 
-const overviewQuery = z.object({ days: z.coerce.number().int().min(1).max(366).default(30) });
+// The platform dashboard looks back at most 30 days; longer history is in the reports (one month at a time).
+const overviewQuery = z.object({ days: z.coerce.number().int().min(1).max(30).default(30) });
 const ok = <T>(data: T) => ({ success: true, data });
 
 /** GLOBAL admins: platform reports. Each `/export` takes the same filters and returns { filename, csv, truncated }. */

@@ -24,11 +24,10 @@ import { PlatformTrendChart } from "../components/platform-trend-chart"
 import { StatCard } from "../components/stat-card"
 import type { AttentionReason, PlatformTenantRow, StatSegment, SubscriptionStatus } from "../types"
 
+// Same cap as the API: at most the last 30 days.
 const PERIODS = [
   { days: 7, label: "7 days", short: "7d" },
   { days: 30, label: "30 days", short: "30d" },
-  { days: 90, label: "90 days", short: "90d" },
-  { days: 365, label: "12 months", short: "12m" },
 ]
 
 const STATUS: Record<SubscriptionStatus | "none", { label: string; color: string; badge: string }> = {
@@ -83,7 +82,7 @@ export function SuperAdminDashboardPage() {
         title="Platform"
         description="Totals across every restaurant on Oryx. No tenant's own records are shown here."
         actions={
-          <div className="grid w-full grid-cols-4 gap-1 rounded-full bg-white p-1 shadow-2xs sm:flex sm:w-auto" role="group" aria-label="Period">
+          <div className="grid w-full grid-cols-2 gap-1 rounded-full bg-white p-1 shadow-2xs sm:flex sm:w-auto" role="group" aria-label="Period">
             {PERIODS.map((p) => (
               <Button
                 key={p.days}
