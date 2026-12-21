@@ -278,13 +278,16 @@ function OutletsPanel({ outlets, loading, tenantId }: { outlets: OutletRow[]; lo
 }
 
 function ActivityPanel({ tenantId }: { tenantId: string }) {
-  const [f, set] = useFilters({ ...defaultRange(366), tenantId, page: 1, limit: 10 })
+  const [f, set] = useFilters({ ...defaultRange(30), tenantId, page: 1, limit: 10 })
   const { data, isFetching } = useReport<AuditReport>("/admin/audit-logs", f)
   return (
     <section className={cn(card, "space-y-4")}>
-      <div>
-        <h2 className="text-base font-bold text-[#0F171A]">Admin history</h2>
-        <p className="text-sm text-muted-foreground">Changes platform admins made to this restaurant in the last year.</p>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h2 className="text-base font-bold text-[#0F171A]">Admin history</h2>
+          <p className="text-sm text-muted-foreground">Changes platform admins made to this restaurant in the chosen range.</p>
+        </div>
+        <DateRangeFilter from={f.from} to={f.to} onChange={set} label="Changed between" />
       </div>
       <ReportTable columns={auditColumns.filter((c) => c.header !== "Restaurant")} rows={data?.rows ?? []} rowKey={(r) => r.id} loading={isFetching} empty="No admin changes yet." minWidth={640} />
       {data && data.total > f.limit && <Pagination page={f.page} limit={f.limit} total={data.total} onPage={(page) => set({ page })} />}

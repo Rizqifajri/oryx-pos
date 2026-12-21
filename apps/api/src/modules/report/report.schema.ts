@@ -1,6 +1,7 @@
 import { z, type ZodRawShape } from "zod";
 
-export const MAX_RANGE_DAYS = 366;
+/** One month: from..to may cover at most 31 days, both ends included. */
+export const MAX_RANGE_DAYS = 31;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 const id = z.string().uuid().optional();
@@ -10,13 +11,13 @@ export const pageShape = {
   limit: z.coerce.number().int().min(1).max(100).default(50),
 };
 
-/** Big tables need a bounded created-at range: `from` and `to` are required, at most a year apart. */
+/** Big tables need a bounded created-at range: `from` and `to` are required, at most one month (31 days) apart. */
 export const withRange = <S extends ZodRawShape>(shape: S) =>
   z.object({ from: day, to: day, ...shape }).superRefine((q, ctx) => {
     const { from, to } = q as { from: string; to: string };
     const span = (Date.parse(to) - Date.parse(from)) / DAY_MS;
     if (span < 0) ctx.addIssue({ code: "custom", path: ["to"], message: "must be on or after from" });
-    if (span >= MAX_RANGE_DAYS) ctx.addIssue({ code: "custom", path: ["to"], message: `range is limited to ${MAX_RANGE_DAYS} days` });
+    if (span >= MAX_RANGE_DAYS) ctx.addIssue({ code: "custom", path: ["to"], message: `range is limited to one month (${MAX_RANGE_DAYS} days)` });
   });
 
 /** tenantId = a main restaurant with all its branches; branchId = one outlet (main or branch). */

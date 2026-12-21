@@ -13,7 +13,7 @@ import { useTenants } from "@/features/tenant/hooks/use-tenants"
 import { toastApiError } from "@/lib/api-error"
 import { cn } from "@/lib/utils"
 import type { ApiError } from "@/lib/api"
-import { defaultRange, downloadReportCsv, isoDay, type ReportParams } from "../hooks/use-report"
+import { defaultRange, downloadReportCsv, isoDay, MAX_RANGE_DAYS, shiftDay, type ReportParams } from "../hooks/use-report"
 
 export function FilterBar({ children }: { children: ReactNode }) {
   return (
@@ -38,11 +38,14 @@ function Labeled({ label, htmlFor, children }: { label: string; htmlFor?: string
 const PRESETS = [
   { label: "7d", days: 7 },
   { label: "30d", days: 30 },
-  { label: "90d", days: 90 },
-  { label: "1y", days: 366 },
 ]
 
-/** Required created-at range. Both ends always hold a date; the API caps the span at 366 days. */
+const clampDay = (day: string, min: string, max: string) => (day < min ? min : day > max ? max : day)
+
+/**
+ * Required created-at range. Both ends always hold a date and stay within one
+ * month of each other (the API's cap): moving one end drags the other along.
+ */
 export function DateRangeFilter({
   from,
   to,
@@ -54,7 +57,9 @@ export function DateRangeFilter({
   onChange: (range: { from: string; to: string }) => void
   label?: string
 }) {
-  const monthStart = `${isoDay(0).slice(0, 8)}01`
+  const today = isoDay(0)
+  const monthStart = `${today.slice(0, 8)}01`
+  const span = MAX_RANGE_DAYS - 1
   return (
     <Labeled label={label} htmlFor="range-from">
       <div className="flex flex-wrap items-center gap-2">
@@ -68,7 +73,10 @@ export function DateRangeFilter({
             max={to}
             aria-label="From"
             className="text-sm sm:w-40"
-            onChange={(e) => e.target.value && onChange({ from: e.target.value, to })}
+            onChange={(e) => {
+              const next = e.target.value
+              if (next) onChange({ from: next, to: clampDay(to, next, clampDay(shiftDay(next, span), next, today)) })
+            }}
           />
           <span className="hidden text-muted-foreground sm:inline" aria-hidden>
             –
@@ -78,10 +86,13 @@ export function DateRangeFilter({
             required
             value={to}
             min={from}
-            max={isoDay(0)}
+            max={today}
             aria-label="To"
             className="text-sm sm:w-40"
-            onChange={(e) => e.target.value && onChange({ from, to: e.target.value })}
+            onChange={(e) => {
+              const next = e.target.value
+              if (next) onChange({ from: clampDay(from, shiftDay(next, -span), next), to: next })
+            }}
           />
         </div>
         <div className="flex flex-wrap gap-1" role="group" aria-label="Quick ranges">
@@ -90,9 +101,10 @@ export function DateRangeFilter({
               {p.label}
             </Button>
           ))}
-          <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ from: monthStart, to: isoDay(0) })}>
+          <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ from: monthStart, to: today })}>
             This month
           </Button>
+          <span className="self-center text-xs text-muted-foreground">Up to 1 month</span>
         </div>
       </div>
     </Labeled>

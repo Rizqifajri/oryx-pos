@@ -47,3 +47,7 @@ export async function downloadReportCsv(path: string, params: ReportParams) {
 const DAY_MS = 864e5
 export const isoDay = (offsetDays = 0) => new Date(Date.now() - offsetDays * DAY_MS).toISOString().slice(0, 10)
 export const defaultRange = (days = 30) => ({ from: isoDay(days - 1), to: isoDay(0) })
+/** Same cap as the API: a report range covers at most one month (31 days, both ends included). */
+export const MAX_RANGE_DAYS = 31
+/** YYYY-MM-DD moved by n days. */
+export const shiftDay = (iso: string, n: number) => new Date(Date.parse(iso) + n * DAY_MS).toISOString().slice(0, 10)
