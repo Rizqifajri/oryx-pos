@@ -4,6 +4,7 @@ import {
   pgEnum,
   pgTable,
   text,
+  index,
   timestamp,
   uniqueIndex,
   uuid,
@@ -45,4 +46,8 @@ export const orders = pgTable("orders", {
     table.sessionId,
     table.idempotencyKey,
   ),
+  // Tenant lists and reports filter by outlet and date; platform reports by date alone.
+  index("idx_orders_tenant_created").on(table.tenantId, table.createdAt),
+  index("idx_orders_created_at").on(table.createdAt),
+  index("idx_orders_table_id").on(table.tableId),
 ]);

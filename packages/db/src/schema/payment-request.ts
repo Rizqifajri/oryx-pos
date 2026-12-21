@@ -1,4 +1,4 @@
-import { integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { billShares, bills } from "./bill";
 import { orders } from "./order";
 import { tenants } from "./tenant";
@@ -37,4 +37,8 @@ export const paymentRequests = pgTable("payment_requests", {
   expiresAt: timestamp("expires_at").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+}, (t) => [
+  index("idx_payment_requests_order_id").on(t.orderId),
+  index("idx_payment_requests_share_id").on(t.shareId),
+  index("idx_payment_requests_tenant_created").on(t.tenantId, t.createdAt),
+]);

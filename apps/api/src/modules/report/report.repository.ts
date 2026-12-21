@@ -41,7 +41,7 @@ const offsetOf = (p: Page) => (p.page - 1) * p.limit;
 /**
  * Platform-wide totals for GLOBAL admins. Every query aggregates; no tenant
  * row-level data (orders, customers, menus, staff) leaves this repository.
- * shortcut: full scans of orders/transactions per call, add (tenant_id, created_at) indexes when the dashboard slows down.
+ * Date ranges use the created_at and (tenant_id, created_at) indexes from migration 0019.
  */
 @Injectable()
 export class ReportRepository {

@@ -1,4 +1,4 @@
-import { integer, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { index, integer, pgTable, text, uuid } from "drizzle-orm/pg-core";
 import { menus } from "./menu";
 import { orders } from "./order";
 
@@ -14,4 +14,6 @@ export const orderItems = pgTable("order_items", {
   price: integer("price").notNull(),
   // Guest instruction for the kitchen, e.g. "tidak pedas".
   note: text("note"),
-});
+}, (t) => [
+  index("idx_order_items_order_id").on(t.orderId),
+]);

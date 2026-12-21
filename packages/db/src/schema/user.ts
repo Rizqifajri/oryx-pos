@@ -1,4 +1,4 @@
-import { date, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { date, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { roles } from "./role";
 import { tenants } from "./tenant";
 
@@ -22,4 +22,6 @@ export const users = pgTable("users", {
   // Access tokens issued before this are rejected (force sign-out).
   sessionsValidAfter: timestamp("sessions_valid_after"),
   createdAt: date("created_at").notNull().defaultNow(),
-});
+}, (t) => [
+  index("idx_users_role_id").on(t.roleId),
+]);
