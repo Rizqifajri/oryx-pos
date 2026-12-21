@@ -1,4 +1,4 @@
-import { date, integer, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { date, index, integer, pgTable, text, uuid } from "drizzle-orm/pg-core";
 import { orders } from "./order";
 import { paymentRequests } from "./payment-request";
 import { tenants } from "./tenant";
@@ -26,4 +26,8 @@ export const transactions = pgTable("transactions", {
   totalAmount: integer("total_amount").notNull(),
   paymentMethod: text("payment_method").notNull(),
   createdAt: date("created_at").notNull().defaultNow(),
-});
+}, (t) => [
+  index("idx_transactions_tenant_created").on(t.tenantId, t.createdAt),
+  index("idx_transactions_created_at").on(t.createdAt),
+  index("idx_transactions_order_id").on(t.orderId),
+]);

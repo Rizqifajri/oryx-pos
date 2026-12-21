@@ -1,4 +1,4 @@
-import { pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { tables } from "./table";
 import { tableSessions } from "./table-session";
 import { tenants } from "./tenant";
@@ -35,5 +35,7 @@ export const serviceRequests = pgTable("service_requests", {
   note: text("note"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   handledAt: timestamp("handled_at"),
-  handledBy: uuid("handled_by").references(() => users.id),
-});
+  handledBy: uuid("handled_by").references(() => users.id, { onDelete: "set null" }),
+}, (t) => [
+  index("idx_service_requests_session_id").on(t.sessionId),
+]);

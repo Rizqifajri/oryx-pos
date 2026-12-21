@@ -4,7 +4,7 @@ import { DefaultRolesPage } from "@/features/role/pages/default-roles"
 
 export default function Page() {
   return (
-    <RequirePermission permissions={PERMISSIONS.ROLE_LIST}>
+    <RequirePermission permissions={[PERMISSIONS.ROLE_PRESET_LIST, PERMISSIONS.ROLE_PRESET_MANAGE]} requireAll={false}>
       <DefaultRolesPage />
     </RequirePermission>
   )

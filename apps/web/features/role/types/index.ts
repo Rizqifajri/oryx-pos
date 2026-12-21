@@ -9,6 +9,8 @@ export type RoleRecord = {
   presetDescription?: string | null
   presetOrder?: number | null
   createdAt: string
+  /** How many users hold this role. */
+  userCount?: number
   permissions?: Array<{ id: string; name: string }>
 }
 

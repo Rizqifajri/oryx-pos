@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api"
 import { getStoredUser } from "@/features/auth/hooks/use-auth"
+import type { User } from "@/features/user/types"
 import type { RoleRecord } from "../types"
 
 export const roleKeys = {
@@ -38,6 +39,23 @@ export function useUpdateRole() {
   return useMutation({
     mutationFn: ({ id, ...payload }: { id: string; name?: string; permissionIds?: string[] }) =>
       api.patch<RoleRecord>(`/roles/${id}`, payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: roleKeys.all() }),
+  })
+}
+
+/** Who holds a role (null = closed). */
+export function useRoleUsers(roleId: string | null) {
+  return useQuery({
+    queryKey: ["roles", roleId, "users"],
+    queryFn: () => api.get<User[]>(`/roles/${roleId}/users`),
+    enabled: !!roleId,
+  })
+}
+
+export function useDuplicateRole() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.post<RoleRecord>(`/roles/${id}/duplicate`, {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: roleKeys.all() }),
   })
 }

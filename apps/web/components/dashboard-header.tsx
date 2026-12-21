@@ -48,7 +48,7 @@ const QUICK_ROUTES: {
   { title: "Guest Menu Design", href: "/menu-design", icon: Palette, permissions: [PERMISSIONS.TENANT_MANAGE_OWN], feature: "menu_design" },
   { title: "Clock In", href: "/attendance/clock", icon: Fingerprint, permissions: [PERMISSIONS.ATTENDANCE_CLOCK], feature: "attendance" },
   { title: "Attendance", href: "/attendance", icon: CalendarCheck, permissions: [PERMISSIONS.ATTENDANCE_CLOCK, PERMISSIONS.ATTENDANCE_LIST], feature: "attendance" },
-  { title: "Feedbacks", href: "/feedbacks", icon: MessageSquareHeart, feature: "feedback" },
+  { title: "Feedbacks", href: "/feedbacks", icon: MessageSquareHeart, permissions: [PERMISSIONS.FEEDBACK_LIST], feature: "feedback" },
   { title: "Users", href: "/users", icon: Users, permissions: [PERMISSIONS.USER_LIST] },
 ]
 

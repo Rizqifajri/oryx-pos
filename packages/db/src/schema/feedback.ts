@@ -1,4 +1,4 @@
-import { integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { menus } from "./menu";
 import { tables } from "./table";
 import { tableSessions } from "./table-session";
@@ -36,5 +36,7 @@ export const feedbackMenuRatings = pgTable("feedback_menu_ratings", {
   rating: integer("rating").notNull(), // 1 to 5
   comment: text("comment"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+}, (t) => [
+  index("idx_feedback_menu_ratings_feedback_id").on(t.feedbackId),
+]);
 

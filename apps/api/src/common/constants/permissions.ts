@@ -14,6 +14,18 @@ export const GLOBAL_ONLY_PERMISSIONS = new Set([
   "permission:update",
   "permission:delete",
   "permission:manage",
+
+  // Platform areas under /admin - GLOBAL only
+  "report:view",
+  "report:export",
+  "subscription:list",
+  "subscription:manage",
+  "plan:list",
+  "plan:manage",
+  "invoice:manage",
+  "audit:list",
+  "role-preset:list",
+  "role-preset:manage",
 ]);
 
 /**
@@ -22,4 +34,8 @@ export const GLOBAL_ONLY_PERMISSIONS = new Set([
  * orders, customers, payments, attendance, branches).
  */
 export const isPlatformPermission = (p: string): boolean =>
-  p !== "tenant:manage-own" && /^(tenant|permission|role|user):/.test(p);
+  p !== "tenant:manage-own" && /^(tenant|permission|role|user|report|subscription|plan|invoice|audit|role-preset):/.test(p);
+
+/** Can manage platform accounts and their roles: the last one must never be locked out. */
+export const isAccountAdmin = (perms: string[]): boolean =>
+  perms.includes("user:manage") && perms.includes("role:manage");

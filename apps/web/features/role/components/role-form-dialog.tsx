@@ -33,82 +33,8 @@ import { toastApiError } from "@/lib/api-error"
 
 import { useCreateRole, useUpdateRole } from "../hooks/use-roles"
 import { useCreateRolePreset, useUpdateRolePreset } from "../hooks/use-role-presets"
+import { GLOBAL_ONLY, groupPermissions, isPlatformPermission, type PermItem } from "../lib/permission-groups"
 import type { RolePreset, RoleRecord } from "../types"
-
-// ─── Labels ───────────────────────────────────────────────────────────────────
-// Permissions are named `resource:action`. Groups are built from whatever the
-// API returns for this user, so a checkbox can never refer to a permission the
-// user is not allowed to assign — the old hard-coded list silently dropped them.
-
-const RESOURCE_LABELS: Record<string, string> = {
-  tenant: "Restaurant",
-  user: "Users",
-  role: "Roles",
-  permission: "Permissions",
-  category: "Menu categories",
-  menu: "Menu & inventory",
-  table: "Tables",
-  order: "Orders",
-  customer: "Customers",
-  transaction: "Payments",
-}
-
-// Read actions first, then writes — the order people think in.
-const ACTION_ORDER = ["list", "view", "create", "update", "delete", "manage-own", "manage"]
-
-const ACTION_LABELS: Record<string, { label: string; hint: string }> = {
-  list: { label: "View list", hint: "Open the page and see all records" },
-  view: { label: "View details", hint: "Open a single record" },
-  create: { label: "Create", hint: "Add new records" },
-  update: { label: "Edit", hint: "Change existing records" },
-  delete: { label: "Delete", hint: "Remove records" },
-  manage: { label: "Full write access", hint: "Create, edit and delete in one" },
-  "manage-own": { label: "Manage own settings", hint: "Edit this restaurant's own settings" },
-}
-
-function splitPermission(name: string) {
-  const i = name.indexOf(":")
-  return i === -1
-    ? { resource: name, action: name }
-    : { resource: name.slice(0, i), action: name.slice(i + 1) }
-}
-
-function titleCase(s: string) {
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
-
-type PermItem = { id: string; name: string; action: string; label: string; hint: string }
-type PermGroup = { resource: string; label: string; items: PermItem[] }
-
-function groupPermissions(perms: { id: string; name: string }[]): PermGroup[] {
-  const byResource = new Map<string, PermItem[]>()
-
-  for (const p of perms) {
-    const { resource, action } = splitPermission(p.name)
-    const meta = ACTION_LABELS[action]
-    const list = byResource.get(resource) ?? []
-    list.push({
-      id: p.id,
-      name: p.name,
-      action,
-      label: meta?.label ?? titleCase(action),
-      hint: meta?.hint ?? "",
-    })
-    byResource.set(resource, list)
-  }
-
-  return [...byResource.entries()]
-    .map(([resource, items]) => ({
-      resource,
-      label: RESOURCE_LABELS[resource] ?? titleCase(resource),
-      items: items.sort((a, b) => {
-        const ai = ACTION_ORDER.indexOf(a.action)
-        const bi = ACTION_ORDER.indexOf(b.action)
-        return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
-      }),
-    }))
-    .sort((a, b) => a.label.localeCompare(b.label))
-}
 
 // ─── Form schema ──────────────────────────────────────────────────────────────
 
@@ -122,12 +48,6 @@ const roleFormSchema = z.object({
   description: z.string().max(200).optional(),
   appliesTo: z.enum(["main", "branch", "all"]).optional(),
 })
-
-// Mirrors GLOBAL_ONLY_PERMISSIONS in the API: never allowed on a tenant role.
-const GLOBAL_ONLY = new Set([
-  "tenant:view", "tenant:create", "tenant:update", "tenant:delete", "tenant:manage",
-  "permission:view", "permission:create", "permission:update", "permission:delete", "permission:manage",
-])
 
 const toPresetKey = (name: string) =>
   name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40)
@@ -160,6 +80,7 @@ export function RoleFormDialog({ open, onOpenChange, editTarget, filterTenantId,
       defaultValues: { name: "", scope: "TENANT", permissions: [] },
     })
   const appliesTo = watch("appliesTo")
+  const scope = watch("scope")
 
   const permissions = useMemo(
     () =>
@@ -168,10 +89,15 @@ export function RoleFormDialog({ open, onOpenChange, editTarget, filterTenantId,
           ? // A default role is a tenant role: no super-admin permissions, and
             // branch:* only where it means something (main tenants).
             !GLOBAL_ONLY.has(p.name) && (appliesTo === "main" || !p.name.startsWith("branch:"))
-          : (me?.scope === "GLOBAL" || me?.permissions.includes(p.name)) &&
-            !(getActiveTenantId() && p.name.startsWith("branch:")),
+          : me?.scope === "GLOBAL"
+            ? // Platform roles: platform permissions the caller holds. Tenant roles: any tenant permission.
+              scope === "GLOBAL"
+              ? isPlatformPermission(p.name) && me.permissions.includes(p.name)
+              : !GLOBAL_ONLY.has(p.name)
+            : me?.permissions.includes(p.name) &&
+              !(getActiveTenantId() && p.name.startsWith("branch:")),
       ),
-    [allPermissions, me, presetMode, appliesTo],
+    [allPermissions, me, presetMode, appliesTo, scope],
   )
   const isPending = creating || updating || creatingPreset || updatingPreset
   const canSetGlobal = userRole === ROLES.SUPER_ADMIN

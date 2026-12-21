@@ -100,7 +100,7 @@ const navGroups: NavGroup[] = [
       { title: "Products", href: "/menu", icon: BookOpen, permissions: [PERMISSIONS.MENU_LIST] },
       { title: "Guest Menu Design", href: "/menu-design", icon: Palette, permissions: [PERMISSIONS.TENANT_MANAGE_OWN], feature: "menu_design" },
       { title: "Inventory", href: "/inventory", icon: Package, permissions: [PERMISSIONS.MENU_LIST], feature: "inventory" },
-      { title: "Feedbacks", href: "/feedbacks", icon: MessageSquareHeart, feature: "feedback" },
+      { title: "Feedbacks", href: "/feedbacks", icon: MessageSquareHeart, permissions: [PERMISSIONS.FEEDBACK_LIST], feature: "feedback" },
     ],
   },
   {
@@ -129,12 +129,12 @@ const navGroups: NavGroup[] = [
     label: "Reports",
     scopes: ["GLOBAL"],
     items: [
-      { title: "Transactions", href: "/admin/reports/transactions", icon: Wallet, permissions: [PERMISSIONS.TENANT_LIST] },
-      { title: "Orders", href: "/admin/reports/orders", icon: ShoppingCart, permissions: [PERMISSIONS.TENANT_LIST] },
-      { title: "Restaurants & Branches", href: "/admin/reports/restaurants", icon: Store, permissions: [PERMISSIONS.TENANT_LIST] },
-      { title: "Usage", href: "/admin/reports/usage", icon: BarChart3, permissions: [PERMISSIONS.TENANT_LIST] },
-      { title: "Subscription Report", href: "/admin/reports/subscriptions", icon: TrendingUp, permissions: [PERMISSIONS.TENANT_LIST] },
-      { title: "Invoice Report", href: "/admin/reports/invoices", icon: Receipt, permissions: [PERMISSIONS.TENANT_LIST] },
+      { title: "Transactions", href: "/admin/reports/transactions", icon: Wallet, permissions: [PERMISSIONS.REPORT_VIEW] },
+      { title: "Orders", href: "/admin/reports/orders", icon: ShoppingCart, permissions: [PERMISSIONS.REPORT_VIEW] },
+      { title: "Restaurants & Branches", href: "/admin/reports/restaurants", icon: Store, permissions: [PERMISSIONS.REPORT_VIEW] },
+      { title: "Usage", href: "/admin/reports/usage", icon: BarChart3, permissions: [PERMISSIONS.REPORT_VIEW] },
+      { title: "Subscription Report", href: "/admin/reports/subscriptions", icon: TrendingUp, permissions: [PERMISSIONS.REPORT_VIEW] },
+      { title: "Invoice Report", href: "/admin/reports/invoices", icon: Receipt, permissions: [PERMISSIONS.REPORT_VIEW] },
     ],
   },
   {
@@ -142,9 +142,9 @@ const navGroups: NavGroup[] = [
     scopes: ["GLOBAL"],
     items: [
       { title: "Tenants", href: "/tenants", icon: Building2, permissions: [PERMISSIONS.TENANT_LIST] },
-      { title: "Subscriptions", href: "/admin/subscriptions", icon: CreditCard, permissions: [PERMISSIONS.TENANT_LIST] },
-      { title: "Plan Requests", href: "/admin/subscription-requests", icon: Inbox, permissions: [PERMISSIONS.TENANT_LIST] },
-      { title: "Plans", href: "/admin/plans", icon: Package2, permissions: [PERMISSIONS.TENANT_LIST] },
+      { title: "Subscriptions", href: "/admin/subscriptions", icon: CreditCard, permissions: [PERMISSIONS.SUBSCRIPTION_LIST, PERMISSIONS.SUBSCRIPTION_MANAGE] },
+      { title: "Plan Requests", href: "/admin/subscription-requests", icon: Inbox, permissions: [PERMISSIONS.SUBSCRIPTION_LIST, PERMISSIONS.SUBSCRIPTION_MANAGE] },
+      { title: "Plans", href: "/admin/plans", icon: Package2, permissions: [PERMISSIONS.PLAN_LIST, PERMISSIONS.PLAN_MANAGE] },
     ],
   },
   {
@@ -153,9 +153,9 @@ const navGroups: NavGroup[] = [
     items: [
       { title: "Accounts", href: "/users", icon: Users, permissions: [PERMISSIONS.USER_LIST] },
       { title: "Roles", href: "/roles", icon: ShieldCheck, permissions: [PERMISSIONS.ROLE_LIST] },
-      { title: "Default Roles", href: "/default-roles", icon: ShieldCheck, permissions: [PERMISSIONS.ROLE_LIST] },
+      { title: "Default Roles", href: "/default-roles", icon: ShieldCheck, permissions: [PERMISSIONS.ROLE_PRESET_LIST, PERMISSIONS.ROLE_PRESET_MANAGE] },
       { title: "Permissions", href: "/permissions", icon: Lock, permissions: [PERMISSIONS.PERMISSION_LIST] },
-      { title: "Activity Log", href: "/admin/audit-logs", icon: History, permissions: [PERMISSIONS.TENANT_LIST] },
+      { title: "Activity Log", href: "/admin/audit-logs", icon: History, permissions: [PERMISSIONS.AUDIT_LIST] },
     ],
   },
 ]

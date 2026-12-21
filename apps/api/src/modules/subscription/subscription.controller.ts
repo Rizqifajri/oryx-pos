@@ -70,17 +70,20 @@ export class SubscriptionAdminController {
   constructor(private readonly service: SubscriptionService) {}
 
   @Get("plans")
+  @RequirePermissions("plan:list", "plan:manage")
   async listPlans() {
     return { success: true, data: await this.service.listPlans(false) };
   }
 
   @Post("plans")
+  @RequirePermissions("plan:manage")
   @Audit("plan.create")
   async createPlan(@Body(new ZodValidationPipe(planSchema)) body: PlanInput) {
     return { success: true, data: await this.service.createPlan(body) };
   }
 
   @Patch("plans/:id")
+  @RequirePermissions("plan:manage")
   @Audit("plan.update")
   async updatePlan(
     @Param("id") id: string,
@@ -90,16 +93,19 @@ export class SubscriptionAdminController {
   }
 
   @Get("subscriptions")
+  @RequirePermissions("subscription:list", "subscription:manage")
   async listSubscriptions() {
     return { success: true, data: await this.service.listSubscriptions() };
   }
 
   @Get("subscriptions/:tenantId")
+  @RequirePermissions("subscription:list", "subscription:manage")
   async getSubscription(@Param("tenantId") tenantId: string) {
     return { success: true, data: await this.service.getSubscriptionDetail(tenantId) };
   }
 
   @Patch("subscriptions/:tenantId")
+  @RequirePermissions("subscription:manage")
   @Audit("subscription.update", tenantParam)
   async updateSubscription(
     @Param("tenantId") tenantId: string,
@@ -109,6 +115,7 @@ export class SubscriptionAdminController {
   }
 
   @Post("subscriptions/:tenantId/invoices")
+  @RequirePermissions("invoice:manage")
   @Audit("invoice.create", tenantParam)
   async createInvoice(
     @Param("tenantId") tenantId: string,
@@ -118,6 +125,7 @@ export class SubscriptionAdminController {
   }
 
   @Patch("invoices/:id")
+  @RequirePermissions("invoice:manage")
   @Audit("invoice.update", tenantField)
   async updateInvoice(
     @Param("id") id: string,
@@ -127,11 +135,13 @@ export class SubscriptionAdminController {
   }
 
   @Get("subscription-requests")
+  @RequirePermissions("subscription:list", "subscription:manage")
   async listRequests(@Query("status") status?: string) {
     return { success: true, data: await this.service.listRequests(status || undefined) };
   }
 
   @Patch("subscription-requests/:id")
+  @RequirePermissions("subscription:manage")
   @Audit("request.update", tenantField)
   async updateRequest(
     @CurrentUser() user: UserContext,

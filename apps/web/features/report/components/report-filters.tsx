@@ -7,6 +7,8 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { PERMISSIONS } from "@/constants/permissions"
+import { useHasPermission } from "@/features/auth/hooks/use-permissions"
 import { useTenants } from "@/features/tenant/hooks/use-tenants"
 import { toastApiError } from "@/lib/api-error"
 import { cn } from "@/lib/utils"
@@ -294,6 +296,7 @@ export function OutletFilter({
 }
 
 export function ExportButton({ path, params }: { path: string; params: ReportParams }) {
+  const { hasPermission: canExport } = useHasPermission(PERMISSIONS.REPORT_EXPORT)
   const [busy, setBusy] = useState(false)
   async function run() {
     setBusy(true)
@@ -306,6 +309,7 @@ export function ExportButton({ path, params }: { path: string; params: ReportPar
       setBusy(false)
     }
   }
+  if (!canExport) return null
   return (
     <Button variant="outline" onClick={run} disabled={busy} className="w-full sm:ml-auto sm:w-auto">
       <Download className="size-4" />

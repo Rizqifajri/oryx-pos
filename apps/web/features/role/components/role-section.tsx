@@ -1,11 +1,14 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
+import { toast } from "sonner"
 import { toastApiError } from "@/lib/api-error"
-import { Pencil, Plus, Trash2 } from "lucide-react"
+import { Copy, Pencil, Plus, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ConfirmationModal } from "@/components/confirmation-modals"
 import { PERMISSIONS } from "@/constants/permissions"
 import { useHasAnyPermission } from "@/features/auth/hooks/use-permissions"
@@ -13,7 +16,7 @@ import { useMe } from "@/features/auth/hooks/use-me"
 
 import type { ApiError } from "@/lib/api"
 
-import { useRoles, useDeleteRole } from "../hooks/use-roles"
+import { useRoles, useDeleteRole, useDuplicateRole, useRoleUsers } from "../hooks/use-roles"
 import { RoleFormDialog } from "./role-form-dialog"
 import { sortRoles, withinOwnAccess } from "../lib/access"
 import type { RoleRecord } from "../types"
@@ -33,6 +36,15 @@ export function RoleSection({ tenantId }: RoleSectionProps = {}) {
   const [formOpen, setFormOpen] = useState(false)
   const [editTarget, setEditTarget] = useState<RoleRecord | undefined>()
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
+  const [usersOf, setUsersOf] = useState<RoleRecord | null>(null)
+  const { mutate: duplicateRole, isPending: duplicating } = useDuplicateRole()
+
+  function duplicate(role: RoleRecord) {
+    duplicateRole(role.id, {
+      onSuccess: (copy) => toast.success(`Created "${copy.name}". Edit it to rename or change permissions.`),
+      onError: (e) => toastApiError(e, "Failed to duplicate role"),
+    })
+  }
 
   function openAdd() {
     setEditTarget(undefined)
@@ -55,14 +67,14 @@ export function RoleSection({ tenantId }: RoleSectionProps = {}) {
         )}
       </div>
 
-      <div className="rounded-lg border">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-lg border">
+        <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b bg-muted/50">
               <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Name</th>
               <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Scope</th>
               <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Permissions</th>
-              <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Created</th>
+              <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Users</th>
               {canManage && (
                 <th className="px-4 py-2.5 text-right font-medium text-muted-foreground">Actions</th>
               )}
@@ -130,17 +142,29 @@ export function RoleSection({ tenantId }: RoleSectionProps = {}) {
                 <td className="px-4 py-3 text-muted-foreground text-xs">
                   {role.permissions?.length ?? 0} granted
                 </td>
-                <td className="px-4 py-3 text-muted-foreground text-xs">
-                  {new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" }).format(new Date(role.createdAt))}
+                <td className="px-4 py-3 text-xs">
+                  {role.userCount ? (
+                    <button type="button" className="text-foreground underline-offset-4 hover:underline" onClick={() => setUsersOf(role)}>
+                      {role.userCount} user{role.userCount === 1 ? "" : "s"}
+                    </button>
+                  ) : (
+                    <span className="text-muted-foreground">None</span>
+                  )}
                 </td>
                 {canManage && (
                   <td className="px-4 py-3">
-                    {role.presetKey || !withinOwnAccess(role, me) ? (
-                      <p className="text-right text-xs text-muted-foreground">
-                        {role.presetKey ? "Managed by system" : "Above your access"}
-                      </p>
+                    {!withinOwnAccess(role, me) ? (
+                      <p className="text-right text-xs text-muted-foreground">Above your access</p>
                     ) : (
-                    <div className="flex justify-end gap-1">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button size="icon-sm" variant="ghost" disabled={duplicating} onClick={() => duplicate(role)} title="Duplicate as a new role">
+                        <Copy />
+                        <span className="sr-only">Duplicate</span>
+                      </Button>
+                      {role.presetKey ? (
+                        <span className="pl-1 text-xs text-muted-foreground">Managed by system</span>
+                      ) : (
+                      <>
                       <Button size="icon-sm" variant="ghost" onClick={() => openEdit(role)}>
                         <Pencil />
                         <span className="sr-only">Edit</span>
@@ -154,6 +178,8 @@ export function RoleSection({ tenantId }: RoleSectionProps = {}) {
                         <Trash2 />
                         <span className="sr-only">Delete</span>
                       </Button>
+                      </>
+                      )}
                     </div>
                     )}
                   </td>
@@ -163,6 +189,8 @@ export function RoleSection({ tenantId }: RoleSectionProps = {}) {
           </tbody>
         </table>
       </div>
+
+      <RoleUsersDialog role={usersOf} onClose={() => setUsersOf(null)} />
 
       <RoleFormDialog
         open={formOpen}
@@ -185,5 +213,36 @@ export function RoleSection({ tenantId }: RoleSectionProps = {}) {
         }}
       />
     </div>
+  )
+}
+
+function RoleUsersDialog({ role, onClose }: { role: RoleRecord | null; onClose: () => void }) {
+  const { data: users = [], isLoading } = useRoleUsers(role?.id ?? null)
+  return (
+    <Dialog open={!!role} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Who has {role?.name}</DialogTitle>
+          <DialogDescription>Open a user to give or remove single permissions for that person only.</DialogDescription>
+        </DialogHeader>
+        {isLoading ? (
+          <Skeleton className="h-24 w-full" />
+        ) : (
+          <ul className="max-h-80 divide-y overflow-y-auto">
+            {users.map((u) => (
+              <li key={u.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                <Link href={`/users/${u.id}`} className="min-w-0 truncate font-medium hover:underline">
+                  {u.name}
+                  <span className="ml-2 font-normal text-muted-foreground">{u.email}</span>
+                </Link>
+                {u.overrideCount > 0 && (
+                  <span className="shrink-0 text-xs text-violet-700">{u.overrideCount} exception{u.overrideCount === 1 ? "" : "s"}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </DialogContent>
+    </Dialog>
   )
 }

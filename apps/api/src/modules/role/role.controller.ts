@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
 } from "@nestjs/common";
@@ -14,10 +15,13 @@ import type { UserContext } from "../../common/types/user-context";
 import {
   type CreateRoleInput,
   createRoleSchema,
+  type DuplicateRoleInput,
+  duplicateRoleSchema,
   type UpdateRoleInput,
   updateRoleSchema,
 } from "./role.schema";
 import { RoleService } from "./role.service";
+import { Audit } from "../audit/audit.decorator";
 
 @Controller("roles")
 export class RoleController {
@@ -56,7 +60,25 @@ export class RoleController {
     };
   }
 
+  @Get(":id/users")
+  @RequirePermissions("role:view")
+  async listRoleUsers(@CurrentUser() user: UserContext, @Param("id", new ParseUUIDPipe()) id: string) {
+    return { success: true, data: await this.roleService.listRoleUsers(user, id) };
+  }
+
+  @Post(":id/duplicate")
+  @Audit("role.duplicate")
+  @RequirePermissions("role:manage", "role:create")
+  async duplicateRole(
+    @CurrentUser() user: UserContext,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(duplicateRoleSchema)) body: DuplicateRoleInput,
+  ) {
+    return { success: true, data: await this.roleService.duplicateRole(user, id, body.name) };
+  }
+
   @Post()
+  @Audit("role.create")
   @RequirePermissions("role:manage", "role:create")
   async createRole(
     @CurrentUser() user: UserContext,
@@ -70,6 +92,7 @@ export class RoleController {
   }
 
   @Patch(":id")
+  @Audit("role.update")
   @RequirePermissions("role:manage", "role:update")
   async updateRole(
     @CurrentUser() user: UserContext,
@@ -84,6 +107,7 @@ export class RoleController {
   }
 
   @Delete(":id")
+  @Audit("role.delete")
   @RequirePermissions("role:manage", "role:delete")
   async deleteRole(@CurrentUser() user: UserContext, @Param("id") id: string) {
     await this.roleService.deleteRole(user, id);

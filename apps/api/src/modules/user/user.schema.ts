@@ -30,5 +30,17 @@ export const updateUserSchema = z.object({
   roleId: z.string().uuid().optional(),
 });
 
+export const setUserPermissionsSchema = z.object({
+  overrides: z
+    .array(
+      z.object({
+        permissionId: z.string().uuid(),
+        effect: z.enum(["grant", "deny"]),
+      }),
+    )
+    .max(500),
+});
+
+export type SetUserPermissionsInput = z.infer<typeof setUserPermissionsSchema>;
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;

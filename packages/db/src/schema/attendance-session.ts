@@ -2,6 +2,7 @@ import {
   boolean,
   date,
   doublePrecision,
+  index,
   integer,
   pgEnum,
   pgTable,
@@ -71,7 +72,10 @@ export const attendanceSessions = pgTable("attendance_sessions", {
   }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (t) => [
+  index("idx_attendance_sessions_tenant_date").on(t.tenantId, t.workDate),
+  index("idx_attendance_sessions_user_id").on(t.userId),
+]);
 
 export const attendanceBreaks = pgTable("attendance_breaks", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -81,4 +85,6 @@ export const attendanceBreaks = pgTable("attendance_breaks", {
   startedAt: timestamp("started_at").defaultNow().notNull(),
   endedAt: timestamp("ended_at"),
   durationMinutes: integer("duration_minutes").default(0).notNull(),
-});
+}, (t) => [
+  index("idx_attendance_breaks_session_id").on(t.sessionId),
+]);

@@ -226,6 +226,7 @@ export function TenantDashboardPage({
           <LiveFeedRail
             canTables={can("table:list")}
             canOrders={can("order:list")}
+            canFeedback={can("feedback:list")}
           />
         </aside>
       </div>
@@ -342,13 +343,15 @@ function SummaryPastelSection({
 function LiveFeedRail({
   canTables,
   canOrders,
+  canFeedback,
 }: {
   canTables: boolean
   canOrders: boolean
+  canFeedback: boolean
 }) {
   const { data: sessions = [] } = useActiveSessions()
   const { data: requests = [] } = useServiceRequests()
-  const { data: feedbacksData } = useFeedbacks({ limit: 3 })
+  const { data: feedbacksData } = useFeedbacks({ limit: 3 }, canFeedback)
   const feedbacks = feedbacksData?.items ?? []
 
   return (

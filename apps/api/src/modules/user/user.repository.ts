@@ -1,7 +1,15 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { Db } from "@dio-sys-be/db";
-import { roles, userBranchAccess, users } from "@dio-sys-be/db/schema";
-import { eq, inArray, isNull } from "drizzle-orm";
+import type { DbOrTx } from "@dio-sys-be/db";
+import {
+  attendanceSessions,
+  roles,
+  tenants,
+  userBranchAccess,
+  userPermissionOverrides,
+  users,
+} from "@dio-sys-be/db/schema";
+import { count, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { DRIZZLE } from "../../database/database.module";
 
 /**
@@ -16,41 +24,90 @@ const safeUserFields = {
   email: users.email,
   avatarUrl: users.avatarUrl,
   emailVerifiedAt: users.emailVerifiedAt,
+  status: users.status,
+  lastLoginAt: users.lastLoginAt,
   createdAt: users.createdAt,
+};
+
+// Lists also name the role and outlet (with its main restaurant for a branch) and count personal permission exceptions.
+const listFields = {
+  ...safeUserFields,
+  roleName: roles.name,
+  tenantName: tenants.name,
+  parentTenantName: sql<string | null>`(select p.name from ${tenants} p where p.id = ${tenants.parentTenantId})`,
+  overrideCount: sql<number>`(select count(*)::int from ${userPermissionOverrides} where ${userPermissionOverrides.userId} = ${users.id})`,
 };
 
 @Injectable()
 export class UserRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Db) {}
 
-  /** Platform admins (no tenant). Tenant staff are listed per tenant. */
-  async findPlatformUsers() {
-    return await this.db.select(safeUserFields).from(users).where(isNull(users.tenantId));
+  /** Every account: the Oryx team and the staff of every tenant. */
+  async findAllUsers() {
+    return this.list();
   }
 
   async findUsersByTenantId(tenantId: string) {
-    return await this.db
-      .select(safeUserFields)
-      .from(users)
-      .where(eq(users.tenantId, tenantId));
+    return this.list(eq(users.tenantId, tenantId));
   }
 
-  /** Users of several tenants (master + branches), with the role name since the caller's role list only covers one tenant. */
+  /** Users of several tenants (master + branches). */
   async findUsersByTenantIds(tenantIds: string[]) {
-    return await this.db
-      .select({ ...safeUserFields, roleName: roles.name })
+    return this.list(inArray(users.tenantId, tenantIds));
+  }
+
+  async findUsersByRoleId(roleId: string) {
+    return this.list(eq(users.roleId, roleId));
+  }
+
+  private list(where?: SQL) {
+    return this.db
+      .select(listFields)
       .from(users)
       .innerJoin(roles, eq(roles.id, users.roleId))
-      .where(inArray(users.tenantId, tenantIds));
+      .leftJoin(tenants, eq(tenants.id, users.tenantId))
+      .where(where)
+      .orderBy(users.name);
+  }
+
+  /** Replaces all of a user's permission exceptions. */
+  async replaceOverrides(
+    userId: string,
+    rows: { permissionId: string; effect: "grant" | "deny" }[],
+    tx: DbOrTx = this.db,
+  ) {
+    await tx.delete(userPermissionOverrides).where(eq(userPermissionOverrides.userId, userId));
+    if (rows.length > 0) {
+      await tx.insert(userPermissionOverrides).values(rows.map((r) => ({ ...r, userId })));
+    }
+  }
+
+  async setStatus(id: string, status: "active" | "suspended") {
+    const [row] = await this.db
+      .update(users)
+      .set(status === "suspended" ? { status, ...revokedSessions() } : { status })
+      .where(eq(users.id, id))
+      .returning(safeUserFields);
+    return row ?? null;
+  }
+
+  /** Force sign-out: the refresh token goes and every access token issued so far stops working. */
+  async revokeSessions(id: string) {
+    await this.db.update(users).set(revokedSessions()).where(eq(users.id, id));
+  }
+
+  /** Attendance records are payroll history: deleting the user would cascade them away. */
+  async countAttendanceSessions(id: string) {
+    const [row] = await this.db
+      .select({ n: count() })
+      .from(attendanceSessions)
+      .where(eq(attendanceSessions.userId, id));
+    return row?.n ?? 0;
   }
 
   async findUserById(id: string) {
-    const result = await this.db
-      .select(safeUserFields)
-      .from(users)
-      .where(eq(users.id, id))
-      .limit(1);
-    return result[0] || null;
+    const [row] = await this.list(eq(users.id, id)).limit(1);
+    return row ?? null;
   }
 
   async findUserByEmail(email: string) {
@@ -113,3 +170,10 @@ export class UserRepository {
     return result[0] || null;
   }
 }
+
+// Whole seconds: JWT iat has no milliseconds, so a token issued later in the same second must still pass.
+const revokedSessions = () => ({
+  sessionsValidAfter: new Date(Math.floor(Date.now() / 1000) * 1000),
+  refreshToken: null,
+  refreshTokenExpiresAt: null,
+});

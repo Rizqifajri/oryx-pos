@@ -205,6 +205,12 @@ export class AuthService {
       });
     }
 
+    if (user.status === "suspended") {
+      throw new AppError("This account is suspended. Ask your admin to reactivate it.", 403, {
+        code: "ACCOUNT_SUSPENDED",
+      });
+    }
+
     const roleWithPermissions = await this.authRepo.findRoleWithPermissions(
       user.roleId,
     );
@@ -238,6 +244,7 @@ export class AuthService {
       permissions: roleWithPermissions.permissions,
     })
       .setProtectedHeader({ alg: "HS256" })
+      .setIssuedAt()
       .setExpirationTime(env.JWT_EXPIRES_IN)
       .sign(secret);
 
@@ -257,6 +264,7 @@ export class AuthService {
       hashedRefreshToken,
       parseExpiresIn(env.JWT_REFRESH_EXPIRES_IN),
     );
+    await this.authRepo.markLoggedIn(user.id);
 
     return { accessToken, refreshToken };
   }
@@ -283,7 +291,7 @@ export class AuthService {
 
     // Validate token against DB — catches revoked tokens
     const storedUser = await this.authRepo.findUserById(userId);
-    if (!storedUser || !storedUser.refreshToken) {
+    if (!storedUser || !storedUser.refreshToken || storedUser.status === "suspended") {
       throw new AppError("Refresh token has been revoked", 401);
     }
     if (!tokenMatches(input.refreshToken, storedUser.refreshToken)) {
@@ -333,6 +341,7 @@ export class AuthService {
       permissions: roleWithPermissions.permissions,
     })
       .setProtectedHeader({ alg: "HS256" })
+      .setIssuedAt()
       .setExpirationTime(env.JWT_EXPIRES_IN)
       .sign(secret);
 
@@ -455,13 +464,8 @@ export class AuthService {
       throw new AppError("User not found", 404);
     }
 
-    const roleWithPermissions = await this.authRepo.findRoleWithPermissions(
-      user.roleId,
-    );
-    if (!roleWithPermissions) {
-      throw new AppError("User role not found", 500);
-    }
-
+    // ctx.permissions is already the effective set (role + overrides) the guards use.
+    const perms = ctx.permissions;
     // What the plan allows, so the web hides locked features (GLOBAL users: none).
     const subscription = ctx.tenantId ? await this.subscriptions.summaryFor(ctx.tenantId) : null;
 
@@ -472,23 +476,21 @@ export class AuthService {
       avatarUrl: user.avatarUrl ?? null,
       tenantId: ctx.tenantId,
       homeTenantId: user.tenantId,
-      scope: roleWithPermissions.scope,
+      scope: ctx.scope,
       // Matches PermissionsGuard, so the web hides tenant pages from platform admins.
       permissions:
-        roleWithPermissions.scope === "GLOBAL"
-          ? roleWithPermissions.permissions.filter(isPlatformPermission)
-          : roleWithPermissions.permissions,
+        ctx.scope === "GLOBAL" ? perms.filter(isPlatformPermission) : perms,
       subscription,
       // Branches this user can switch into via X-Tenant-Id (none once the plan drops branches).
       branches:
         user.tenantId &&
         subscription?.features.includes("branches") &&
-        (roleWithPermissions.permissions.includes("branch:manage") ||
-          roleWithPermissions.permissions.includes("branch:list"))
+        (perms.includes("branch:manage") ||
+          perms.includes("branch:list"))
           ? await this.authRepo.findAccessibleBranches(
               user.id,
               user.tenantId,
-              roleWithPermissions.permissions.includes("branch:manage"),
+              perms.includes("branch:manage"),
             )
           : [],
     };

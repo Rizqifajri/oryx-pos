@@ -4,12 +4,15 @@ import { GLOBAL_ONLY_PERMISSIONS } from "../../common/constants/permissions";
 import { AppError } from "../../common/errors/app-error";
 import type { UserContext } from "../../common/types/user-context";
 import {
+  assertKeepsAccountAdmin,
   assertTenantMatch,
   assertWithinOwnAccess,
 } from "../../common/utils/assert-permission";
 import { DRIZZLE } from "../../database/database.module";
 import { PermissionRepository } from "../permission/permission.repository";
 import { TenantRepository } from "../tenant/tenant.repository";
+import { AuthRepository } from "../auth/auth.repository";
+import { UserRepository } from "../user/user.repository";
 import { RoleRepository } from "./role.repository";
 import type { CreateRoleInput, UpdateRoleInput } from "./role.schema";
 
@@ -20,7 +23,26 @@ export class RoleService {
     private readonly roleRepo: RoleRepository,
     private readonly permissionRepo: PermissionRepository,
     private readonly tenantRepo: TenantRepository,
+    private readonly authRepo: AuthRepository,
+    private readonly userRepo: UserRepository,
   ) {}
+
+  /** Who holds this role. */
+  async listRoleUsers(ctx: UserContext, id: string) {
+    await this.getRole(ctx, id);
+    return this.userRepo.findUsersByRoleId(id);
+  }
+
+  /** A new custom role with the same permissions; every createRole check applies. */
+  async duplicateRole(ctx: UserContext, id: string, name?: string) {
+    const role = await this.getRole(ctx, id);
+    return this.createRole(ctx, {
+      tenantId: role.tenantId,
+      scope: role.scope,
+      name: name ?? `${role.name} (copy)`,
+      permissionIds: role.permissions.map((p) => p.id),
+    });
+  }
 
   async listRoles(ctx: UserContext) {
     // Permission check now handled by route middleware
@@ -134,6 +156,7 @@ export class RoleService {
         ctx,
         perms.map((p) => p.name),
         "You can't grant permissions you don't have yourself",
+        input.scope,
       );
     }
 
@@ -187,6 +210,7 @@ export class RoleService {
       ctx,
       role.permissions.map((p) => p.name),
       "You can't edit a role with more access than your own",
+      role.scope,
     );
 
     // Scope is fixed at creation: flipping it would leave tenantId stale and, for
@@ -218,7 +242,16 @@ export class RoleService {
         ctx,
         perms.map((p) => p.name),
         "You can't grant permissions you don't have yourself",
+        role.scope,
       );
+      if (role.scope === "GLOBAL") {
+        const names = perms.map((p) => p.name);
+        const access = await this.authRepo.findPlatformAccess();
+        assertKeepsAccountAdmin(
+          access,
+          access.map((r) => (r.roleId === id ? { ...r, rolePermissions: names } : r)),
+        );
+      }
     }
 
     return await this.db.transaction(async (tx) => {
@@ -263,6 +296,7 @@ export class RoleService {
       ctx,
       role.permissions.map((p) => p.name),
       "You can't delete a role with more access than your own",
+      role.scope,
     );
 
     const holders = await this.roleRepo.countUsersWithRole(id);

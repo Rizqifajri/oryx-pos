@@ -15,9 +15,9 @@ import { isPlatformPermission } from "../constants/permissions";
  * and driven by @RequirePermissions(...).
  *
  * - routes with no @RequirePermissions are not permission-gated
- * - GLOBAL users pass platform routes only (tenants, accounts, roles,
- *   permissions); tenant operations are closed to them
- * - TENANT users must hold at least ONE of the listed permissions
+ * - GLOBAL users reach platform routes only (tenants, accounts, roles,
+ *   reports, subscriptions, ...); tenant operations are closed to them
+ * - every user must hold at least ONE of the listed permissions
  */
 @Injectable()
 export class PermissionsGuard implements CanActivate {
@@ -44,8 +44,7 @@ export class PermissionsGuard implements CanActivate {
       throw new AppError("Authentication required", 401);
     }
 
-    if (request.user.scope === "GLOBAL") {
-      if (permissions.some(isPlatformPermission)) return true;
+    if (request.user.scope === "GLOBAL" && !permissions.some(isPlatformPermission)) {
       throw new AppError("Platform admins cannot access tenant operations", 403);
     }
 

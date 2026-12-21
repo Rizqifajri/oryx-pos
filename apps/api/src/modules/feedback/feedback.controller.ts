@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { Public } from "../../common/decorators/public.decorator";
+import { RequirePermissions } from "../../common/decorators/require-permissions.decorator";
 import { RequireFeature } from "../../common/decorators/require-feature.decorator";
 import {
   CurrentGuest,
@@ -33,6 +34,7 @@ export class FeedbackController {
    */
   @Get()
   @RequireFeature("feedback")
+  @RequirePermissions("feedback:list")
   async listFeedbacks(
     @CurrentUser() user: UserContext,
     @Query(new ZodValidationPipe(feedbackQuerySchema)) query: FeedbackQueryInput,
@@ -46,6 +48,7 @@ export class FeedbackController {
    */
   @Get("summary")
   @RequireFeature("feedback")
+  @RequirePermissions("feedback:list")
   async getSummary(
     @CurrentUser() user: UserContext,
     @Query("tenantId") tenantId?: string,

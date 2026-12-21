@@ -54,6 +54,7 @@ export class PermissionController {
   @Post()
   @Audit("permission.create")
   @UseGuards(GlobalScopeGuard)
+  @RequirePermissions("permission:manage", "permission:create")
   async createPermission(
     @CurrentUser() user: UserContext,
     @Body(new ZodValidationPipe(createPermissionSchema))
@@ -69,6 +70,7 @@ export class PermissionController {
   @Patch(":id")
   @Audit("permission.update")
   @UseGuards(GlobalScopeGuard)
+  @RequirePermissions("permission:manage", "permission:update")
   async updatePermission(
     @CurrentUser() user: UserContext,
     @Param("id") id: string,
@@ -89,6 +91,7 @@ export class PermissionController {
   @Delete(":id")
   @Audit("permission.delete")
   @UseGuards(GlobalScopeGuard)
+  @RequirePermissions("permission:manage", "permission:delete")
   async deletePermission(
     @CurrentUser() user: UserContext,
     @Param("id") id: string,

@@ -29,5 +29,10 @@ export const updateRoleSchema = z.object({
   permissionIds: z.array(z.string().uuid()).optional(),
 });
 
+export const duplicateRoleSchema = z.object({
+  name: z.string().min(1).max(100).trim().optional(),
+});
+
+export type DuplicateRoleInput = z.infer<typeof duplicateRoleSchema>;
 export type CreateRoleInput = z.infer<typeof createRoleSchema>;
 export type UpdateRoleInput = z.infer<typeof updateRoleSchema>;

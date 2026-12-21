@@ -1,5 +1,7 @@
 "use client"
 
+import { RequirePermission } from "@/components/guards"
+import { PERMISSIONS } from "@/constants/permissions"
 import { useMe } from "@/features/auth/hooks/use-me"
 import { getActiveTenantId } from "@/lib/api"
 import { BranchesOverview } from "../components/branches-overview"
@@ -17,7 +19,16 @@ export function DashboardPage() {
     )
   }
 
-  if (me.scope === "GLOBAL") return <SuperAdminDashboardPage />
+  if (me.scope === "GLOBAL") {
+    return (
+      <RequirePermission
+        permissions={PERMISSIONS.REPORT_VIEW}
+        deniedMessage="Your account has no access to platform reports. Use the menu to open the areas you manage."
+      >
+        <SuperAdminDashboardPage />
+      </RequirePermission>
+    )
+  }
 
   // A master outside any branch also sees every outlet at a glance.
   const showOutlets = me.branches.length > 0 && !getActiveTenantId()

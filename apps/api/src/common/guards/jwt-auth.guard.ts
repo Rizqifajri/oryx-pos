@@ -43,6 +43,7 @@ export class JwtAuthGuard implements CanActivate {
 
     let userId: string;
     let tokenTenantId: unknown;
+    let issuedAt: number | undefined;
     try {
       const authHeader = request.headers.authorization;
 
@@ -56,6 +57,7 @@ export class JwtAuthGuard implements CanActivate {
       const { payload } = await jwtVerify(token, secret);
       userId = payload.sub as string;
       tokenTenantId = payload.tenantId;
+      issuedAt = payload.iat;
     } catch (error) {
       if (error instanceof AppError) throw error;
       throw new AppError("Invalid or expired token", 401);
@@ -64,6 +66,18 @@ export class JwtAuthGuard implements CanActivate {
     const auth = await this.authRepo.findUserAuthContext(userId);
     if (!auth) {
       throw new AppError("Invalid or expired token", 401);
+    }
+    if (auth.status === "suspended") {
+      throw new AppError("This account is suspended", 401, { code: "ACCOUNT_SUSPENDED" });
+    }
+    // Force sign-out: tokens issued before it no longer work (old tokens carry no iat).
+    if (
+      auth.sessionsValidAfter &&
+      (issuedAt === undefined || issuedAt * 1000 < auth.sessionsValidAfter.getTime())
+    ) {
+      throw new AppError("You were signed out. Please sign in again.", 401, {
+        code: "SESSION_REVOKED",
+      });
     }
     // The user was moved to another outlet since this token was issued: make
     // them sign in again so the app reloads that outlet's data.

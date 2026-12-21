@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  index,
   pgEnum,
   pgTable,
   text,
@@ -50,5 +51,6 @@ export const tableSessions = pgTable(
     uniqueIndex("table_sessions_one_active_per_table_idx")
       .on(table.tableId)
       .where(sql`${table.status} in ('open', 'billing')`),
+    index("idx_table_sessions_tenant_status").on(table.tenantId, table.status),
   ],
 );

@@ -1,6 +1,7 @@
 import {
   boolean,
   date,
+  index,
   integer,
   pgTable,
   text,
@@ -33,4 +34,6 @@ export const menus = pgTable("menus", {
   deletedAt: timestamp("deleted_at"),
   // On a branch menu: the master menu it was copied/pushed from.
   sourceMenuId: uuid("source_menu_id"),
-});
+}, (t) => [
+  index("idx_menus_category_id").on(t.categoryId),
+]);

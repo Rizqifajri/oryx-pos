@@ -7,10 +7,12 @@ import {
   roles,
   tenants,
   userBranchAccess,
+  userPermissionOverrides,
   users,
 } from "@dio-sys-be/db/schema";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { DRIZZLE } from "../../database/database.module";
+import { effectivePermissions } from "../../common/utils/effective-permissions";
 
 @Injectable()
 export class AuthRepository {
@@ -158,30 +160,73 @@ export class AuthRepository {
 
   /**
    * Live scope + permissions for a user, read on every authenticated request so
-   * a role edit takes effect immediately instead of when the 24h token expires.
+   * a role or override edit takes effect immediately instead of when the 24h
+   * token expires. `permissions` is the effective set (role + grants - denies).
    */
   async findUserAuthContext(userId: string) {
-    const rows = await this.db
-      .select({
-        tenantId: users.tenantId,
-        scope: roles.scope,
-        permission: permissions.name,
-      })
-      .from(users)
-      .innerJoin(roles, eq(users.roleId, roles.id))
-      .leftJoin(rolePermissions, eq(rolePermissions.roleId, roles.id))
-      .leftJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
-      .where(eq(users.id, userId));
+    const [rows, overrides] = await Promise.all([
+      this.db
+        .select({
+          tenantId: users.tenantId,
+          roleId: users.roleId,
+          status: users.status,
+          sessionsValidAfter: users.sessionsValidAfter,
+          scope: roles.scope,
+          permission: permissions.name,
+        })
+        .from(users)
+        .innerJoin(roles, eq(users.roleId, roles.id))
+        .leftJoin(rolePermissions, eq(rolePermissions.roleId, roles.id))
+        .leftJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
+        .where(eq(users.id, userId)),
+      this.findOverrides(userId),
+    ]);
 
     if (!rows[0]) return null;
 
+    const rolePermissionNames = rows
+      .map((r) => r.permission)
+      .filter((name): name is string => name !== null);
+
     return {
       tenantId: rows[0].tenantId,
+      roleId: rows[0].roleId,
+      status: rows[0].status,
+      sessionsValidAfter: rows[0].sessionsValidAfter,
       scope: rows[0].scope,
-      permissions: rows
-        .map((r) => r.permission)
-        .filter((name): name is string => name !== null),
+      rolePermissions: rolePermissionNames,
+      overrides,
+      permissions: effectivePermissions(rolePermissionNames, overrides),
     };
+  }
+
+  async findOverrides(userId: string) {
+    return this.db
+      .select({
+        permissionId: userPermissionOverrides.permissionId,
+        name: permissions.name,
+        effect: userPermissionOverrides.effect,
+      })
+      .from(userPermissionOverrides)
+      .innerJoin(permissions, eq(permissions.id, userPermissionOverrides.permissionId))
+      .where(eq(userPermissionOverrides.userId, userId));
+  }
+
+  /** Every platform user's access inputs, for the "last account admin" check. */
+  async findPlatformAccess() {
+    // shortcut: one auth-context read per platform user; fine for a handful of Oryx staff accounts.
+    const platform = await this.db.select({ id: users.id }).from(users).where(isNull(users.tenantId));
+    const rows = await Promise.all(
+      platform.map(async ({ id }) => {
+        const auth = await this.findUserAuthContext(id);
+        return auth && { userId: id, ...auth };
+      }),
+    );
+    return rows.filter((r) => r !== null);
+  }
+
+  async markLoggedIn(userId: string) {
+    await this.db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, userId));
   }
 
   async updateUserRefreshToken(
