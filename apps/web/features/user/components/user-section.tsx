@@ -143,7 +143,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
             <SelectItem value="suspended">Suspended</SelectItem>
           </SelectContent>
         </Select>
-        <PermissionGuard permissions={PERMISSIONS.USER_MANAGE}>
+        <PermissionGuard permissions={PERMISSIONS.USER_CREATE}>
           <Button size="sm" onClick={openAdd} className="sm:ml-auto">
             <Plus />
             Add User
@@ -274,7 +274,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
                         </PermissionGuard>
                       )}
                       {canEdit && user.emailVerifiedAt === null && (
-                        <PermissionGuard permissions={PERMISSIONS.USER_MANAGE}>
+                        <PermissionGuard permissions={[PERMISSIONS.USER_CREATE, PERMISSIONS.USER_UPDATE]} requireAll={false}>
                           <Button
                             size="icon-sm"
                             variant="ghost"
@@ -309,7 +309,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
                         </PermissionGuard>
                       )}
                       {canEdit && (
-                      <PermissionGuard permissions={PERMISSIONS.USER_MANAGE}>
+                      <PermissionGuard permissions={PERMISSIONS.USER_UPDATE}>
                         <Button size="icon-sm" variant="ghost" onClick={() => openEdit(user)}>
                           <Pencil />
                           <span className="sr-only">Edit</span>
@@ -317,7 +317,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
                       </PermissionGuard>
                       )}
                       {canDelete && (
-                      <PermissionGuard permissions={PERMISSIONS.USER_MANAGE}>
+                      <PermissionGuard permissions={PERMISSIONS.USER_DELETE}>
                         <Button
                           size="icon-sm"
                           variant="ghost"

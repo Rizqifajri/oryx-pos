@@ -79,6 +79,7 @@ export class UploadController {
 
   @Post("invoice")
   @UseGuards(GlobalScopeGuard)
+  @RequirePermissions("invoice:manage")
   async createInvoiceUpload(@Body() body: unknown) {
     const parsed = presignSchema.extend({ tenantId: z.string().uuid() }).safeParse(body);
     if (!parsed.success) {

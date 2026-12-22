@@ -4,7 +4,7 @@ import { BranchesPage } from "@/features/branch/pages/branches"
 
 export default function Page() {
   return (
-    <RequirePermission permissions={PERMISSIONS.BRANCH_LIST}>
+    <RequirePermission permissions={[PERMISSIONS.BRANCH_LIST, PERMISSIONS.BRANCH_MANAGE]} requireAll={false}>
       <BranchesPage />
     </RequirePermission>
   )
