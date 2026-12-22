@@ -1,3 +1,4 @@
+import { charges, type Rates } from "@/lib/pricing"
 /**
  * Split-bill helpers shared by the guest bill page and the staff Settle
  * dialog. Previews mirror the server's math (apps/api …/split.service.ts); the
@@ -48,11 +49,10 @@ export function equalAmounts(total: number, count: number) {
   return Array.from({ length: count }, (_, i) => (i === count - 1 ? total - base * (count - 1) : base))
 }
 
-const withCharges = (subtotal: number) =>
-  subtotal + Math.round(subtotal * 0.1) + Math.round(subtotal * 0.05)
-
+// shortcut: one rate set for the whole bill; if the outlet changed its rates mid-meal the server's share amounts win.
 /** Per-share totals for an item assignment (tax/service included). */
-export function itemAmounts(items: SplitItem[], assignment: ItemAssignment, count: number, total: number) {
+export function itemAmounts(items: SplitItem[], assignment: ItemAssignment, count: number, total: number, rates?: Rates) {
+  const withCharges = (subtotal: number) => charges(subtotal, rates).total
   const subtotals = Array.from({ length: count }, () => 0)
   let unassigned = 0
   for (const item of items) {

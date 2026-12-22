@@ -3,6 +3,7 @@ import { api, type ApiError } from "@/lib/api"
 import { useMe } from "@/features/auth/hooks/use-me"
 import type { SplitPayload } from "@/lib/split-bill"
 import type { MenuTheme } from "@/features/table-order/types"
+import type { OutletSettings } from "@/features/branch/hooks/use-branches"
 import type {
   ActiveTableSession,
   ServiceRequest,
@@ -101,7 +102,7 @@ export function useHandleServiceRequest() {
   })
 }
 
-export type MyTenant = {
+export type MyTenant = OutletSettings & {
   id: string
   name: string
   slug: string
@@ -126,9 +127,14 @@ export function useMyTenant() {
 
 export function useUpdateMyTenant() {
   const qc = useQueryClient()
-  return useMutation<MyTenant, ApiError, Partial<Pick<MyTenant, "isOpen" | "tagline" | "menuTheme">>>({
+  return useMutation<MyTenant, ApiError, Partial<Pick<MyTenant, "isOpen" | "tagline" | "menuTheme" | keyof OutletSettings>>>({
     mutationFn: (input) => api.patch<MyTenant>("/tenants/me", input),
-    onSuccess: (data) => qc.setQueryData(tableSessionKeys.myTenant, data),
+    onSuccess: (data, input) => {
+      // PATCH returns the row without the editor-only parentMenuTheme; keep it.
+      qc.setQueryData<MyTenant>(tableSessionKeys.myTenant, (old) => ({ ...old, ...data, parentMenuTheme: old?.parentMenuTheme ?? null }))
+      // New rates change the POS estimate (/auth/me rates).
+      if ("taxBps" in input || "serviceBps" in input) qc.invalidateQueries({ queryKey: ["auth", "me"] })
+    },
   })
 }
 

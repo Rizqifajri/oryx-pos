@@ -77,7 +77,7 @@ export class PaymentService {
     }
 
     // Calculate amounts with tax and service charge
-    const breakdown = computePriceBreakdown(order.totalPrice);
+    const breakdown = computePriceBreakdown(order.totalPrice, order);
 
     // Generate unique Midtrans order ID
     const midtransOrderId = `ORD-${order.id.substring(0, 8)}-${Date.now()}`;
@@ -203,7 +203,7 @@ export class PaymentService {
     }
 
     // Calculate amounts with tax and service charge
-    const breakdown = computePriceBreakdown(order.totalPrice);
+    const breakdown = computePriceBreakdown(order.totalPrice, order);
 
     // Generate unique Midtrans order ID
     const midtransOrderId = `ORD-${order.id.substring(0, 8)}-${Date.now()}`;
@@ -390,7 +390,7 @@ export class PaymentService {
         }
 
         // Create transaction record
-        const breakdown = computePriceBreakdown(order.totalPrice);
+        const breakdown = computePriceBreakdown(order.totalPrice, order);
         await this.transactionRepo.createTransaction(
           {
             tenantId: order.tenantId,

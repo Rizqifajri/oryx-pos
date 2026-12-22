@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils"
 import { getStoredUser } from "@/features/auth/hooks/use-auth"
 import { useCart } from "@/features/cart/context/cart-context"
 import { usePaymentCalculation } from "@/features/cart/hooks/use-payment-calculation"
+import { useMe } from "@/features/auth/hooks/use-me"
 import { useCategories } from "@/features/menu/hooks/use-categories"
 import { useCreateOrder } from "@/features/order/hooks/use-orders"
 import { useActiveSessions } from "@/features/table/hooks/use-table-sessions"
@@ -41,7 +42,8 @@ export function PosDashboard() {
   const { mutateAsync: createOrder, isPending } = useCreateOrder()
 
   const { items, addItem, updateQuantity, updateNote, clear, total, itemCount } = useCart()
-  const { tax, service, totalPayment } = usePaymentCalculation(total)
+  const { data: me } = useMe()
+  const { tax, service, totalPayment } = usePaymentCalculation(total, me?.rates)
 
   const [search, setSearch] = useState("")
   const [categoryId, setCategoryId] = useState<string | null>(null)

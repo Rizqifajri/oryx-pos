@@ -1,7 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api"
+import type { BranchSummaryRow } from "@/features/dashboard/hooks/use-branch-summary"
+import type { User } from "@/features/user/types"
 
-export type Branch = {
+export type Weekday = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun"
+/** Per weekday: "HH:MM" open and close, or null = closed that day. */
+export type OpeningHours = Partial<Record<Weekday, { open: string; close: string } | null>>
+/** Basis points: 1000 = 10%. */
+export type Rates = { taxBps: number; serviceBps: number }
+
+/** Contact, hours and rates every outlet has (main or branch). Null rates = inherited. */
+export type OutletSettings = {
+  phone: string | null
+  openingHours: OpeningHours | null
+  taxBps: number | null
+  serviceBps: number | null
+}
+
+export type Branch = OutletSettings & {
   id: string
   name: string
   slug: string
@@ -9,11 +25,25 @@ export type Branch = {
   city: string | null
   province: string | null
   isOpen: boolean
+  /** "deactivated": closed for good, history kept. */
+  status: "active" | "deactivated"
+  deactivatedAt: string | null
   createdAt: string
 }
 
-export type BranchPayload = {
-  name: string
+/** GET /tenants/branches/:id */
+export type BranchDetail = Branch & {
+  stats: BranchSummaryRow | null
+  menu: { branchItems: number; fromMain: number; mainItems: number; missingFromMain: number }
+  /** What new orders get: the branch's own, else the main outlet's, else 10% / 5%. */
+  rates: Rates
+  openWork: { openSessions: number; activeOrders: number }
+  /** Null without user:list. */
+  staff: User[] | null
+}
+
+export type BranchPayload = Partial<OutletSettings> & {
+  name?: string
   slug?: string
   address?: string
   city?: string
@@ -21,7 +51,7 @@ export type BranchPayload = {
   isOpen?: boolean
 }
 
-const branchKeys = { all: () => ["branches"] as const }
+const branchKeys = { all: () => ["branches"] as const, detail: (id: string) => ["branches", "detail", id] as const }
 
 // The switcher reads branches from /auth/me, so refresh it after every change.
 function useInvalidateBranches() {
@@ -29,6 +59,7 @@ function useInvalidateBranches() {
   return () => {
     qc.invalidateQueries({ queryKey: branchKeys.all() })
     qc.invalidateQueries({ queryKey: ["auth", "me"] })
+    qc.invalidateQueries({ queryKey: ["dashboard"] })
   }
 }
 
@@ -39,10 +70,26 @@ export function useBranches() {
   })
 }
 
+export function useBranch(id: string) {
+  return useQuery({
+    queryKey: branchKeys.detail(id),
+    queryFn: () => api.get<BranchDetail>(`/tenants/branches/${id}`),
+  })
+}
+
+/** Deactivate (closed for good, history kept) or reactivate a branch. */
+export function useBranchStatus(id: string) {
+  const invalidate = useInvalidateBranches()
+  return useMutation({
+    mutationFn: (action: "deactivate" | "reactivate") => api.post<Branch>(`/tenants/branches/${id}/${action}`),
+    onSuccess: invalidate,
+  })
+}
+
 export function useCreateBranch() {
   const invalidate = useInvalidateBranches()
   return useMutation({
-    mutationFn: (payload: BranchPayload & { copyMenu: boolean }) =>
+    mutationFn: (payload: BranchPayload & { name: string; copyMenu: boolean }) =>
       api.post<Branch>("/tenants/branches", payload),
     onSuccess: invalidate,
   })

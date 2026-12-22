@@ -70,6 +70,9 @@ export class JwtAuthGuard implements CanActivate {
     if (auth.status === "suspended") {
       throw new AppError("This account is suspended", 401, { code: "ACCOUNT_SUSPENDED" });
     }
+    if (auth.outletStatus === "deactivated") {
+      throw new AppError("This outlet has been deactivated", 401, { code: "OUTLET_DEACTIVATED" });
+    }
     // Force sign-out: tokens issued before it no longer work (old tokens carry no iat).
     if (
       auth.sessionsValidAfter &&

@@ -96,7 +96,7 @@ export class TransactionService {
 
     // Tax and service are computed server-side from the order subtotal so the
     // recorded amount is authoritative and can never be spoofed by the client.
-    const breakdown = computePriceBreakdown(order.totalPrice);
+    const breakdown = computePriceBreakdown(order.totalPrice, order);
 
     // Payment method: an explicit choice at settlement wins, otherwise use the
     // method the cashier picked when the order was created, then default to cash.

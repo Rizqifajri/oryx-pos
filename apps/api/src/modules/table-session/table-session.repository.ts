@@ -14,6 +14,7 @@ import {
 } from "@dio-sys-be/db/schema";
 import { and, asc, desc, eq, gt, inArray, isNull } from "drizzle-orm";
 import { DRIZZLE } from "../../database/database.module";
+import { outletRates } from "../../common/utils/outlet-rates";
 
 export type TableSessionRow = typeof tableSessions.$inferSelect;
 export type BillRow = typeof bills.$inferSelect;
@@ -149,6 +150,8 @@ export class TableSessionRepository {
         sessionId: orders.sessionId,
         status: orders.status,
         totalPrice: orders.totalPrice,
+        taxBps: orders.taxBps,
+        serviceBps: orders.serviceBps,
         submittedAt: orders.submittedAt,
         transactionId: transactions.id,
       })
@@ -207,7 +210,7 @@ export class TableSessionRepository {
   ) {
     const [order] = await tx
       .insert(orders)
-      .values({ ...data, status: "NEW" })
+      .values({ ...data, status: "NEW", ...outletRates(data.tenantId) })
       .returning();
     await tx
       .insert(orderItems)

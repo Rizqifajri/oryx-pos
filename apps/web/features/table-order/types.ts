@@ -1,3 +1,5 @@
+import type { OpeningHours } from "@/features/branch/hooks/use-branches"
+import type { Rates } from "@/lib/pricing"
 export type MenuBadge = "chef_pick" | "best_seller" | "new" | "spicy"
 
 export type MenuThemeColor =
@@ -34,6 +36,10 @@ export type PublicTenant = {
   slug: string
   tagline: string | null
   isOpen: boolean
+  phone?: string | null
+  openingHours?: OpeningHours | null
+  /** The outlet's tax / service, for the cart estimate. */
+  rates?: Rates
   menuTheme?: MenuTheme | null
   /** The master's theme when this tenant is a branch (it inherits unset fields). */
   parentMenuTheme?: MenuTheme | null

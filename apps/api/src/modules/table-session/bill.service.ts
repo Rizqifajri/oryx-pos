@@ -487,7 +487,7 @@ export class BillService {
           {
             tenantId: order.tenantId,
             orderId: order.id,
-            ...computePriceBreakdown(order.totalPrice),
+            ...computePriceBreakdown(order.totalPrice, order),
             paymentMethod: input.paymentMethod,
             paymentRequestId: input.paymentRequestId,
             midtransTransactionId: input.midtransTransactionId,

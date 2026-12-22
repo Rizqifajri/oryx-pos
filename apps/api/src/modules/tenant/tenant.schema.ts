@@ -52,6 +52,15 @@ export const menuThemeSchema = z
   })
   .strict();
 
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM (24-hour)");
+// null = closed that day; close earlier than open means past midnight.
+const dayHours = z.object({ open: hhmm, close: hhmm }).strict().nullable().optional();
+export const openingHoursSchema = z
+  .object({ mon: dayHours, tue: dayHours, wed: dayHours, thu: dayHours, fri: dayHours, sat: dayHours, sun: dayHours })
+  .strict();
+// Basis points: 1000 = 10%. null = use the main outlet's rate, then the default.
+const bps = z.number().int().min(0).max(10000);
+
 export const updateTenantSchema = z.object({
   name: z.string().min(2).max(100).trim().optional(),
   slug: z.string().min(2).max(100).trim().optional(),
@@ -66,6 +75,12 @@ export const updateTenantSchema = z.object({
   country: z.string().regex(/^[A-Z]{2}$/, "Country must be an ISO-2 code").nullable().optional(),
   province: z.string().max(100).trim().nullable().optional(),
   city: z.string().max(100).trim().nullable().optional(),
+  // Outlet contact and hours, shown on the outlet page and the guest menu.
+  phone: z.string().trim().max(30).regex(/^[0-9+()\-\s]*$/, "Phone can only hold digits, spaces and + ( ) -").nullable().optional(),
+  openingHours: openingHoursSchema.nullable().optional(),
+  // Applied to orders placed from now on; orders already placed keep their rates.
+  taxBps: bps.nullable().optional(),
+  serviceBps: bps.nullable().optional(),
 });
 
 export const createBranchSchema = z.object({
