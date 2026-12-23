@@ -25,11 +25,19 @@ export function useUserPermissions(): {
   }
 }
 
+/**
+ * Every API create/update/delete route also accepts `<resource>:manage`
+ * (e.g. @RequirePermissions("menu:manage", "menu:update")), so it covers them here too.
+ */
+export const holds = (userPermissions: string[], p: string) =>
+  userPermissions.includes(p) ||
+  (/:(create|update|delete)$/.test(p) && userPermissions.includes(p.replace(/:\w+$/, ":manage")))
+
 /** Returns true if the user has ALL of the given permissions. */
 export function useHasPermission(...permissions: Permission[]) {
   const { permissions: userPermissions, isLoading } = useUserPermissions()
   return {
-    hasPermission: !isLoading && permissions.every((p) => userPermissions.includes(p)),
+    hasPermission: !isLoading && permissions.every((p) => holds(userPermissions, p)),
     isLoading,
   }
 }
@@ -38,7 +46,7 @@ export function useHasPermission(...permissions: Permission[]) {
 export function useHasAnyPermission(...permissions: Permission[]) {
   const { permissions: userPermissions, isLoading } = useUserPermissions()
   return {
-    hasPermission: !isLoading && permissions.some((p) => userPermissions.includes(p)),
+    hasPermission: !isLoading && permissions.some((p) => holds(userPermissions, p)),
     isLoading,
   }
 }

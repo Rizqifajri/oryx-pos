@@ -6,15 +6,18 @@ import {
   orders,
   rolePermissions,
   roles,
+  tableSessions,
   tables,
   tenants,
   transactions,
   userBranchAccess,
   users,
 } from "@dio-sys-be/db/schema";
-import type { MenuTheme } from "@dio-sys-be/db/schema";
+import type { MenuTheme, OpeningHours } from "@dio-sys-be/db/schema";
 import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { DRIZZLE } from "../../database/database.module";
+import { outletRates } from "../../common/utils/outlet-rates";
+import type { Rates } from "../../common/utils/pricing";
 
 @Injectable()
 export class TenantRepository {
@@ -294,6 +297,10 @@ export class TenantRepository {
       country?: string | null;
       province?: string | null;
       city?: string | null;
+      phone?: string | null;
+      openingHours?: OpeningHours | null;
+      taxBps?: number | null;
+      serviceBps?: number | null;
     },
   ) {
     const result = await this.db
@@ -302,6 +309,68 @@ export class TenantRepository {
       .where(eq(tenants.id, id))
       .returning();
     return result[0] || null;
+  }
+
+  /** Deactivated outlets keep everything; reactivating clears the date. */
+  async setStatus(id: string, status: "active" | "deactivated") {
+    const [row] = await this.db
+      .update(tenants)
+      .set({ status, deactivatedAt: status === "deactivated" ? new Date() : null })
+      .where(eq(tenants.id, id))
+      .returning();
+    return row ?? null;
+  }
+
+  /** Work still in progress at an outlet: live table sessions and unfinished orders. */
+  async countOpenWork(tenantId: string) {
+    const [[sessions], [active]] = await Promise.all([
+      this.db
+        .select({ n: count() })
+        .from(tableSessions)
+        .where(and(eq(tableSessions.tenantId, tenantId), inArray(tableSessions.status, ["open", "billing"]))),
+      this.db
+        .select({ n: count() })
+        .from(orders)
+        .where(and(eq(orders.tenantId, tenantId), inArray(orders.status, ["NEW", "PROCESSING"]))),
+    ]);
+    return { openSessions: sessions?.n ?? 0, activeOrders: active?.n ?? 0 };
+  }
+
+  /** The rates new orders at this outlet get: its own, else the main outlet's, else the default. */
+  async findRates(tenantId: string): Promise<Rates> {
+    const [row] = await this.db
+      .select(outletRates(tenantId))
+      .from(tenants)
+      .where(eq(tenants.id, tenantId))
+      .limit(1);
+    return row ?? { taxBps: 1000, serviceBps: 500 };
+  }
+
+  /** The branch's menu next to the main outlet's: how many items are copies, and how many main items it lacks. */
+  async menuSync(branchId: string, masterId: string) {
+    const live = (tenantId: string) => and(eq(menus.tenantId, tenantId), isNull(menus.deletedAt));
+    const [[branch], [main], [missing]] = await Promise.all([
+      this.db
+        .select({ total: count(), fromMain: sql<number>`count(${menus.sourceMenuId})::int` })
+        .from(menus)
+        .where(live(branchId)),
+      this.db.select({ total: count() }).from(menus).where(live(masterId)),
+      this.db
+        .select({ n: count() })
+        .from(menus)
+        .where(
+          and(
+            live(masterId),
+            sql`not exists (select 1 from ${menus} c where c.tenant_id = ${branchId} and c.source_menu_id = ${menus.id} and c.deleted_at is null)`,
+          ),
+        ),
+    ]);
+    return {
+      branchItems: branch?.total ?? 0,
+      fromMain: branch?.fromMain ?? 0,
+      mainItems: main?.total ?? 0,
+      missingFromMain: missing?.n ?? 0,
+    };
   }
 
   async deleteTenant(id: string) {

@@ -56,7 +56,8 @@ export function UserDetailPage({ id }: { id: string }) {
   const { data: me } = useMe()
   const { data: user, isLoading, error } = useUser(id)
   const { data: access } = useUserAccess(id)
-  const { hasPermission: canManageUsers } = useHasAnyPermission(PERMISSIONS.USER_MANAGE, PERMISSIONS.USER_UPDATE)
+  const { hasPermission: canManageUsers } = useHasAnyPermission(PERMISSIONS.USER_UPDATE)
+  const { hasPermission: canDeleteUsers } = useHasAnyPermission(PERMISSIONS.USER_DELETE)
   const { mutate: act, isPending: acting } = useUserAction(id)
   const { mutate: remove, isPending: deleting } = useDeleteUser()
   const { mutate: resendInvite, isPending: resending } = useResendInvite()
@@ -174,7 +175,7 @@ export function UserDetailPage({ id }: { id: string }) {
                     <Ban /> Suspend
                   </Button>
                 ))}
-              {!isSelf && (
+              {!isSelf && canDeleteUsers && (
                 <Button variant="outline" className="text-destructive hover:text-destructive sm:ml-auto" onClick={() => setConfirm("delete")}>
                   <Trash2 /> Delete
                 </Button>

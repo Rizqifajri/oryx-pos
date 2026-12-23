@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { PageHeader } from "@/components/page-header"
-import { Input } from "@/components/ui/input"
+import { OutletFilter } from "@/features/report/components/report-filters"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAdminSubscriptions } from "../hooks/use-admin-subscriptions"
@@ -15,12 +15,11 @@ type Filter = "all" | "trial" | "active" | "grace" | "read_only" | "none"
 /** GLOBAL: every master tenant with its plan and subscription state. */
 export function AdminSubscriptionsPage() {
   const { data = [], isLoading } = useAdminSubscriptions()
-  const [query, setQuery] = useState("")
+  const [tenantId, setTenantId] = useState<string | undefined>()
   const [filter, setFilter] = useState<Filter>("all")
 
   const rows = data.filter((row) => {
-    const q = query.trim().toLowerCase()
-    if (q && !`${row.tenant.name} ${row.tenant.slug} ${row.tenant.city ?? ""}`.toLowerCase().includes(q)) return false
+    if (tenantId && row.tenant.id !== tenantId) return false
     const sub = row.subscription
     if (filter === "all") return true
     if (filter === "none") return !sub
@@ -37,12 +36,7 @@ export function AdminSubscriptionsPage() {
       />
 
       <div className="flex flex-wrap gap-2">
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search tenant…"
-          className="max-w-xs"
-        />
+        <OutletFilter tenantId={tenantId} withBranch={false} onChange={(v) => setTenantId(v.tenantId)} />
         <Select value={filter} onValueChange={(v) => setFilter(v as Filter)}>
           <SelectTrigger className="w-44">
             <SelectValue />

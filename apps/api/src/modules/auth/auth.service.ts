@@ -49,6 +49,7 @@ const tokenMatches = (token: string, storedHash: string) => {
 };
 
 import { SubscriptionService } from "../subscription/subscription.service";
+import { TenantRepository } from "../tenant/tenant.repository";
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -59,6 +60,7 @@ export class AuthService {
     private readonly roleRepo: RoleRepository,
     private readonly emailService: EmailService,
     private readonly subscriptions: SubscriptionService,
+    private readonly tenantRepo: TenantRepository,
   ) {}
 
   async register(input: RegisterInput) {
@@ -211,6 +213,12 @@ export class AuthService {
       });
     }
 
+    if (await this.authRepo.isOutletDeactivated(user.tenantId)) {
+      throw new AppError("This outlet has been deactivated. Ask the owner to reactivate it.", 403, {
+        code: "OUTLET_DEACTIVATED",
+      });
+    }
+
     const roleWithPermissions = await this.authRepo.findRoleWithPermissions(
       user.roleId,
     );
@@ -291,7 +299,12 @@ export class AuthService {
 
     // Validate token against DB — catches revoked tokens
     const storedUser = await this.authRepo.findUserById(userId);
-    if (!storedUser || !storedUser.refreshToken || storedUser.status === "suspended") {
+    if (
+      !storedUser ||
+      !storedUser.refreshToken ||
+      storedUser.status === "suspended" ||
+      (await this.authRepo.isOutletDeactivated(storedUser.tenantId))
+    ) {
       throw new AppError("Refresh token has been revoked", 401);
     }
     if (!tokenMatches(input.refreshToken, storedUser.refreshToken)) {
@@ -467,7 +480,9 @@ export class AuthService {
     // ctx.permissions is already the effective set (role + overrides) the guards use.
     const perms = ctx.permissions;
     // What the plan allows, so the web hides locked features (GLOBAL users: none).
-    const subscription = ctx.tenantId ? await this.subscriptions.summaryFor(ctx.tenantId) : null;
+    const [subscription, rates] = ctx.tenantId
+      ? await Promise.all([this.subscriptions.summaryFor(ctx.tenantId), this.tenantRepo.findRates(ctx.tenantId)])
+      : [null, null];
 
     return {
       id: user.id,
@@ -481,6 +496,8 @@ export class AuthService {
       permissions:
         ctx.scope === "GLOBAL" ? perms.filter(isPlatformPermission) : perms,
       subscription,
+      // Tax / service for the POS estimate at the current outlet (new orders get these).
+      rates,
       // Branches this user can switch into via X-Tenant-Id (none once the plan drops branches).
       branches:
         user.tenantId &&

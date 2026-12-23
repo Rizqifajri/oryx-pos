@@ -120,7 +120,7 @@ const navGroups: NavGroup[] = [
     items: [
       { title: "Users", href: "/users", icon: Users, permissions: [PERMISSIONS.USER_LIST] },
       { title: "Roles", href: "/roles", icon: ShieldCheck, permissions: [PERMISSIONS.ROLE_LIST] },
-      { title: "Branches", href: "/branches", icon: Store, permissions: [PERMISSIONS.BRANCH_LIST], feature: "branches" },
+      { title: "Branches", href: "/branches", icon: Store, permissions: [PERMISSIONS.BRANCH_LIST, PERMISSIONS.BRANCH_MANAGE], feature: "branches" },
       { title: "Subscription", href: "/subscription", icon: CreditCard, permissions: [PERMISSIONS.TENANT_MANAGE_OWN] },
     ],
   },

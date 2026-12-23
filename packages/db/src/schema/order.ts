@@ -41,6 +41,10 @@ export const orders = pgTable("orders", {
   // Client-generated key so a double-tapped submit creates one order.
   idempotencyKey: text("idempotency_key"),
   submittedAt: timestamp("submitted_at").notNull().defaultNow(),
+  // The outlet's tax / service rates when the order was placed (basis points), so
+  // a later rate change never alters a bill already in progress.
+  taxBps: integer("tax_bps").notNull().default(1000),
+  serviceBps: integer("service_bps").notNull().default(500),
 }, (table) => [
   uniqueIndex("orders_session_idempotency_key_idx").on(
     table.sessionId,

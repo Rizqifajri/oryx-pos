@@ -6,7 +6,7 @@ import { toast } from "sonner"
 import { ArrowRightLeft, Mail, Pencil, Plus, Store, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { SearchBar } from "@/components/search-bar"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Pagination } from "@/features/report/components/report-table"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -114,12 +114,10 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Input
+        <SearchBar
           value={search}
-          onChange={(e) => filter(setSearch)(e.target.value)}
+          onSearch={filter(setSearch)}
           placeholder={allTenants ? "Search name, email or restaurant" : "Search name or email"}
-          aria-label="Search users"
-          className="sm:max-w-64"
         />
         <Select value={roleFilter} onValueChange={filter(setRoleFilter)}>
           <SelectTrigger className="w-full sm:w-44" aria-label="Role">
@@ -145,7 +143,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
             <SelectItem value="suspended">Suspended</SelectItem>
           </SelectContent>
         </Select>
-        <PermissionGuard permissions={PERMISSIONS.USER_MANAGE}>
+        <PermissionGuard permissions={PERMISSIONS.USER_CREATE}>
           <Button size="sm" onClick={openAdd} className="sm:ml-auto">
             <Plus />
             Add User
@@ -276,7 +274,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
                         </PermissionGuard>
                       )}
                       {canEdit && user.emailVerifiedAt === null && (
-                        <PermissionGuard permissions={PERMISSIONS.USER_MANAGE}>
+                        <PermissionGuard permissions={[PERMISSIONS.USER_CREATE, PERMISSIONS.USER_UPDATE]} requireAll={false}>
                           <Button
                             size="icon-sm"
                             variant="ghost"
@@ -311,7 +309,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
                         </PermissionGuard>
                       )}
                       {canEdit && (
-                      <PermissionGuard permissions={PERMISSIONS.USER_MANAGE}>
+                      <PermissionGuard permissions={PERMISSIONS.USER_UPDATE}>
                         <Button size="icon-sm" variant="ghost" onClick={() => openEdit(user)}>
                           <Pencil />
                           <span className="sr-only">Edit</span>
@@ -319,7 +317,7 @@ export function UserSection({ tenantId }: UserSectionProps = {}) {
                       </PermissionGuard>
                       )}
                       {canDelete && (
-                      <PermissionGuard permissions={PERMISSIONS.USER_MANAGE}>
+                      <PermissionGuard permissions={PERMISSIONS.USER_DELETE}>
                         <Button
                           size="icon-sm"
                           variant="ghost"

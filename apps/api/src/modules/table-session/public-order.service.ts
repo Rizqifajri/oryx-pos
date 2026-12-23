@@ -58,6 +58,9 @@ export class PublicOrderService {
     }
     const tenant = await this.tenantRepo.findTenantById(table.tenantId);
     if (!tenant) throw new AppError("Restaurant not found", 404);
+    if (tenant.status === "deactivated") {
+      throw new AppError("Outlet ini sudah tidak beroperasi.", 410, { code: "OUTLET_DEACTIVATED" });
+    }
     await this.subscriptions.assertFeature(
       tenant.id,
       "qr_ordering",
@@ -168,7 +171,7 @@ export class PublicOrderService {
     this.assertSessionAcceptsOrders(session);
 
     const tenant = await this.tenantRepo.findTenantById(session.tenantId);
-    if (!tenant?.isOpen) {
+    if (!tenant?.isOpen || tenant.status === "deactivated") {
       throw new AppError("Dapur sedang tutup. Pesanan belum bisa dikirim.", 409, {
         code: "KITCHEN_CLOSED",
       });
@@ -492,9 +495,10 @@ export class PublicOrderService {
    * and the custom design only applies while the plan includes it.
    */
   private async publicTenant(tenant: typeof tenants.$inferSelect) {
-    const [parent, entitlement] = await Promise.all([
+    const [parent, entitlement, rates] = await Promise.all([
       tenant.parentTenantId ? this.tenantRepo.findTenantById(tenant.parentTenantId) : null,
       this.subscriptions.getEntitlement(tenant.id),
+      this.tenantRepo.findRates(tenant.id),
     ]);
     const designed = entitlement.features.includes("menu_design");
     return {
@@ -502,7 +506,11 @@ export class PublicOrderService {
       name: tenant.name,
       slug: tenant.slug,
       tagline: tenant.tagline,
-      isOpen: tenant.isOpen && entitlement.state !== "read_only",
+      isOpen: tenant.isOpen && tenant.status === "active" && entitlement.state !== "read_only",
+      phone: tenant.phone,
+      openingHours: tenant.openingHours,
+      // For the cart's estimate; the server computes the real amounts.
+      rates,
       menuTheme: designed ? tenant.menuTheme : null,
       // So the guest UI can hide split bill / online payment / feedback when not in the plan.
       features: entitlement.features,

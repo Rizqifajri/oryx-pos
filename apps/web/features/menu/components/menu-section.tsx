@@ -52,8 +52,8 @@ export function MenuSection({ tenantId }: MenuSectionProps = {}) {
   const [editTarget, setEditTarget] = useState<Menu | undefined>()
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
 
-  function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setSearchQuery(e.target.value)
+  function handleSearch(value: string) {
+    setSearchQuery(value)
     setPage(1)
   }
 
@@ -85,10 +85,7 @@ export function MenuSection({ tenantId }: MenuSectionProps = {}) {
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-end gap-3 w-full sm:w-auto">
-          <SearchBar
-            value={searchQuery}
-            onChange={handleSearchChange}
-          />
+          <SearchBar value={searchQuery} onSearch={handleSearch} placeholder="Search menu…" />
 
           <select
             value={filterCategory}

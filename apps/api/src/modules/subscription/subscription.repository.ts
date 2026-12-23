@@ -119,11 +119,12 @@ export class SubscriptionRepository {
 
   // ─── Usage (for limits) ─────────────────────────────────────────────────
 
+  /** Active branches only: a deactivated branch frees its place on the plan. */
   async countBranches(masterTenantId: string) {
     const [row] = await this.db
       .select({ n: count() })
       .from(tenants)
-      .where(eq(tenants.parentTenantId, masterTenantId));
+      .where(and(eq(tenants.parentTenantId, masterTenantId), eq(tenants.status, "active")));
     return row?.n ?? 0;
   }
 

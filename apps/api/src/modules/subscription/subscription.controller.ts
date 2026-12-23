@@ -42,6 +42,7 @@ export class SubscriptionController {
   constructor(private readonly service: SubscriptionService) {}
 
   @Get()
+  @RequirePermissions("tenant:manage-own")
   async getMine(@CurrentUser() user: UserContext) {
     return { success: true, data: await this.service.getMySubscription(user) };
   }
@@ -58,6 +59,7 @@ export class SubscriptionController {
   }
 
   @Get("invoices/:id/file")
+  @RequirePermissions("tenant:manage-own")
   async invoiceFile(@CurrentUser() user: UserContext, @Param("id") id: string) {
     return { success: true, data: await this.service.getInvoiceFile(user, id) };
   }

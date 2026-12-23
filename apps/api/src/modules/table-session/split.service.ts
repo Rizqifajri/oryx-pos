@@ -4,7 +4,7 @@ import type { BillShareItem } from "@dio-sys-be/db/schema";
 import { env } from "@dio-sys-be/env/server";
 import { AppError } from "../../common/errors/app-error";
 import { SessionEventsService } from "../../common/realtime/session-events.service";
-import { computePriceBreakdown } from "../../common/utils/pricing";
+import { computePriceBreakdown, type Rates } from "../../common/utils/pricing";
 import { DRIZZLE } from "../../database/database.module";
 import { coreApiClient } from "../payment/payment.config";
 import { TableRepository } from "../table/table.repository";
@@ -266,10 +266,11 @@ export class SplitService {
     }
 
     // By items: every unit of every billable item goes to exactly one share.
-    const units = new Map<string, { quantity: number; price: number }>();
+    // Each unit keeps its order's frozen rates: a rate change mid-meal leaves earlier rounds as they were.
+    const units = new Map<string, { quantity: number; price: number; rates: Rates }>();
     for (const order of orders) {
       if (order.status === "CANCELED") continue;
-      for (const item of order.items) units.set(item.id, { quantity: item.quantity, price: item.price });
+      for (const item of order.items) units.set(item.id, { quantity: item.quantity, price: item.price, rates: order });
     }
     const assigned = new Map<string, number>();
     const drafts = input.shares.map((share, i) => {
@@ -277,16 +278,23 @@ export class SplitService {
       if (items.length === 0) {
         throw new AppError(`${label(i, share.label)} has no items.`, 422, { code: "SPLIT_EMPTY_SHARE" });
       }
-      let subtotal = 0;
+      const subtotals = new Map<string, { subtotal: number; rates: Rates }>();
       for (const it of items) {
         const unit = units.get(it.orderItemId);
         if (!unit) {
           throw new AppError("An item in the split is not on this bill.", 422, { code: "SPLIT_UNKNOWN_ITEM" });
         }
         assigned.set(it.orderItemId, (assigned.get(it.orderItemId) ?? 0) + it.quantity);
-        subtotal += unit.price * it.quantity;
+        const key = `${unit.rates.taxBps}/${unit.rates.serviceBps}`;
+        const group = subtotals.get(key) ?? { subtotal: 0, rates: unit.rates };
+        group.subtotal += unit.price * it.quantity;
+        subtotals.set(key, group);
       }
-      return { label: label(i, share.label), amount: computePriceBreakdown(subtotal).totalAmount, items };
+      const amount = [...subtotals.values()].reduce(
+        (sum, g) => sum + computePriceBreakdown(g.subtotal, g.rates).totalAmount,
+        0,
+      );
+      return { label: label(i, share.label), amount, items };
     });
     for (const [id, unit] of units) {
       if ((assigned.get(id) ?? 0) !== unit.quantity) {

@@ -5,6 +5,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   UseGuards,
@@ -104,6 +105,27 @@ export class TenantController {
   @RequirePermissions("branch:list", "branch:manage")
   async branchSummary(@CurrentUser() user: UserContext) {
     return { success: true, data: await this.branchService.summary(user) };
+  }
+
+  @Get("branches/:id")
+  @RequireFeature("branches")
+  @RequirePermissions("branch:list", "branch:manage")
+  async getBranch(@CurrentUser() user: UserContext, @Param("id", new ParseUUIDPipe()) id: string) {
+    return { success: true, data: await this.branchService.getBranch(user, id) };
+  }
+
+  @Post("branches/:id/deactivate")
+  @RequireFeature("branches")
+  @RequirePermissions("branch:manage")
+  async deactivateBranch(@CurrentUser() user: UserContext, @Param("id", new ParseUUIDPipe()) id: string) {
+    return { success: true, data: await this.branchService.deactivateBranch(user, id), message: "Branch deactivated" };
+  }
+
+  @Post("branches/:id/reactivate")
+  @RequireFeature("branches")
+  @RequirePermissions("branch:manage")
+  async reactivateBranch(@CurrentUser() user: UserContext, @Param("id", new ParseUUIDPipe()) id: string) {
+    return { success: true, data: await this.branchService.reactivateBranch(user, id), message: "Branch reactivated" };
   }
 
   @Post("branches/push-menu")

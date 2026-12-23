@@ -10,6 +10,7 @@ import {
 import { and, count, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { DRIZZLE } from "../../database/database.module";
 import type { OrderItemInput, OrderStatus, OrderType } from "./order.schema";
+import { outletRates } from "../../common/utils/outlet-rates";
 
 function orderTypeCondition(orderType?: OrderType) {
   if (orderType === "DINE_IN") return isNotNull(orders.tableId);
@@ -84,6 +85,8 @@ export class OrderRepository {
         customerId: orders.customerId,
         status: orders.status,
         totalPrice: orders.totalPrice,
+        taxBps: orders.taxBps,
+        serviceBps: orders.serviceBps,
         paymentMethod: orders.paymentMethod,
         sessionId: orders.sessionId,
         submittedAt: orders.submittedAt,
@@ -123,6 +126,8 @@ export class OrderRepository {
         customerId: orders.customerId,
         status: orders.status,
         totalPrice: orders.totalPrice,
+        taxBps: orders.taxBps,
+        serviceBps: orders.serviceBps,
         paymentMethod: orders.paymentMethod,
         sessionId: orders.sessionId,
         submittedAt: orders.submittedAt,
@@ -173,6 +178,8 @@ export class OrderRepository {
         customerId: orders.customerId,
         status: orders.status,
         totalPrice: orders.totalPrice,
+        taxBps: orders.taxBps,
+        serviceBps: orders.serviceBps,
         paymentMethod: orders.paymentMethod,
         sessionId: orders.sessionId,
         submittedAt: orders.submittedAt,
@@ -218,6 +225,8 @@ export class OrderRepository {
         customerId: orders.customerId,
         status: orders.status,
         totalPrice: orders.totalPrice,
+        taxBps: orders.taxBps,
+        serviceBps: orders.serviceBps,
         paymentMethod: orders.paymentMethod,
         sessionId: orders.sessionId,
         submittedAt: orders.submittedAt,
@@ -291,6 +300,7 @@ export class OrderRepository {
         status: orderData.status ?? "NEW",
         paymentMethod: orderData.paymentMethod ?? null,
         sessionId: orderData.sessionId ?? null,
+        ...outletRates(orderData.tenantId),
       })
       .returning();
 

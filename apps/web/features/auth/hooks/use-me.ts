@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { api } from "@/lib/api"
 import type { SubscriptionSummary } from "@/features/subscription/types"
+import type { Rates } from "@/lib/pricing"
 
 export interface MeResponse {
   id: string
@@ -15,6 +16,8 @@ export interface MeResponse {
   permissions: string[]
   /** The plan in effect (the master's for a branch); null for GLOBAL users. */
   subscription: SubscriptionSummary | null
+  /** Tax / service new orders get at the current outlet; null for GLOBAL users. */
+  rates: Rates | null
   /** Branches of the user's tenant they can switch into (empty if none). */
   branches: { id: string; name: string; slug: string }[]
 }

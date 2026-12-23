@@ -102,6 +102,17 @@ export class AuthRepository {
     return user;
   }
 
+  /** Staff of a deactivated outlet can't sign in or refresh. */
+  async isOutletDeactivated(tenantId: string | null) {
+    if (!tenantId) return false;
+    const [row] = await this.db
+      .select({ status: tenants.status })
+      .from(tenants)
+      .where(eq(tenants.id, tenantId))
+      .limit(1);
+    return row?.status === "deactivated";
+  }
+
   async findTenantById(id: string) {
     const result = await this.db
       .select()
@@ -121,7 +132,7 @@ export class AuthRepository {
       return this.db
         .select(columns)
         .from(tenants)
-        .where(eq(tenants.parentTenantId, homeTenantId))
+        .where(and(eq(tenants.parentTenantId, homeTenantId), eq(tenants.status, "active")))
         .orderBy(asc(tenants.name));
     }
     return this.db
@@ -132,6 +143,7 @@ export class AuthRepository {
         and(
           eq(userBranchAccess.userId, userId),
           eq(tenants.parentTenantId, homeTenantId),
+          eq(tenants.status, "active"),
         ),
       )
       .orderBy(asc(tenants.name));
@@ -171,11 +183,13 @@ export class AuthRepository {
           roleId: users.roleId,
           status: users.status,
           sessionsValidAfter: users.sessionsValidAfter,
+          outletStatus: tenants.status,
           scope: roles.scope,
           permission: permissions.name,
         })
         .from(users)
         .innerJoin(roles, eq(users.roleId, roles.id))
+        .leftJoin(tenants, eq(tenants.id, users.tenantId))
         .leftJoin(rolePermissions, eq(rolePermissions.roleId, roles.id))
         .leftJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
         .where(eq(users.id, userId)),
@@ -193,6 +207,8 @@ export class AuthRepository {
       roleId: rows[0].roleId,
       status: rows[0].status,
       sessionsValidAfter: rows[0].sessionsValidAfter,
+      /** Null for platform accounts. */
+      outletStatus: rows[0].outletStatus,
       scope: rows[0].scope,
       rolePermissions: rolePermissionNames,
       overrides,

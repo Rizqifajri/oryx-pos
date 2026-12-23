@@ -6,6 +6,7 @@ export default function AttendanceDevicesPage() {
   return (
     <RequirePermission
       permissions={[PERMISSIONS.ATTENDANCE_CLOCK, PERMISSIONS.ATTENDANCE_MANAGE]}
+      requireAll={false}
     >
       <AttendancePage initialSection="devices" />
     </RequirePermission>

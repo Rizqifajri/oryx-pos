@@ -5,8 +5,14 @@
  *
  * All amounts are integer cents.
  */
-export const TAX_RATE = 0.1; // 10%
-export const SERVICE_RATE = 0.05; // 5%
+/** Tax and service charge in basis points (1000 = 10%). */
+export interface Rates {
+  taxBps: number;
+  serviceBps: number;
+}
+
+/** Used when neither the outlet nor its main outlet sets a rate (Pajak PB1 10%, service 5%). */
+export const DEFAULT_RATES: Rates = { taxBps: 1000, serviceBps: 500 };
 
 export interface PriceBreakdown {
   subtotal: number;
@@ -15,9 +21,14 @@ export interface PriceBreakdown {
   totalAmount: number;
 }
 
-export const computePriceBreakdown = (subtotal: number): PriceBreakdown => {
-  const taxAmount = Math.round(subtotal * TAX_RATE);
-  const serviceAmount = Math.round(subtotal * SERVICE_RATE);
+/**
+ * `rates` is required on purpose: pass the order's own frozen rates
+ * (orders.tax_bps / service_bps), never the outlet's current ones.
+ */
+export const computePriceBreakdown = (subtotal: number, rates: Rates): PriceBreakdown => {
+  // Integer maths: subtotal * bps / 10000, rounded like before.
+  const taxAmount = Math.round((subtotal * rates.taxBps) / 10000);
+  const serviceAmount = Math.round((subtotal * rates.serviceBps) / 10000);
   return {
     subtotal,
     taxAmount,
@@ -32,11 +43,11 @@ export const computePriceBreakdown = (subtotal: number): PriceBreakdown => {
  * equal, to the cent, to the Transactions recorded per order when it is paid.
  */
 export const computeBillTotals = (
-  orders: { status: string; totalPrice: number }[],
+  orders: ({ status: string; totalPrice: number } & Rates)[],
 ): PriceBreakdown => {
   return orders
     .filter((order) => order.status !== "CANCELED")
-    .map((order) => computePriceBreakdown(order.totalPrice))
+    .map((order) => computePriceBreakdown(order.totalPrice, order))
     .reduce<PriceBreakdown>(
       (sum, b) => ({
         subtotal: sum.subtotal + b.subtotal,

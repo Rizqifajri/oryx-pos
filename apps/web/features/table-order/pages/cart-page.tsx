@@ -36,7 +36,7 @@ export function CartPage() {
   const cart = useGuestCart()
   const { data: view } = useSessionView()
   const submit = useSubmitOrder()
-  const { tax, service, totalPayment } = usePaymentCalculation(cart.subtotal)
+  const { tax, service, totalPayment } = usePaymentCalculation(cart.subtotal, view?.tenant?.rates)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [issues, setIssues] = useState<Record<string, LineIssue>>({})
 

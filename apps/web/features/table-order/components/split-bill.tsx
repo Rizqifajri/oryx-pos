@@ -103,7 +103,7 @@ function SplitEditor({ view, onDone }: { view: SessionView; onDone: () => void }
   const labels = Array.from({ length: count }, (_, i) => names[i] ?? "")
   const shareName = (i: number) => labels[i]?.trim() || `Bagian ${i + 1}`
   const customState = customAmounts(Array.from({ length: count }, (_, i) => custom[i] ?? ""), total)
-  const itemState = itemAmounts(items, assignment, count, total)
+  const itemState = itemAmounts(items, assignment, count, total, view.tenant?.rates)
   const amounts =
     mode === "equal" ? equalAmounts(total, count) : mode === "items" ? itemState.amounts : customState.cents
 

@@ -20,6 +20,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { useMe } from "@/features/auth/hooks/use-me"
 import { useForgotPassword, useUpdateProfile } from "@/features/auth/hooks/use-auth"
+import { useHasPermission } from "@/features/auth/hooks/use-permissions"
+import { OutletSettingsForm } from "@/features/branch/components/outlet-settings-form"
+import { useMyTenant, useUpdateMyTenant } from "@/features/table/hooks/use-table-sessions"
+import { PERMISSIONS } from "@/constants/permissions"
+import { DEFAULT_RATES } from "@/lib/pricing"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
@@ -331,6 +336,43 @@ export function SettingsPage() {
           </div>
         </section>
       </div>
+
+      <OutletSection />
     </div>
+  )
+}
+
+/** The outlet being worked in (main, or a branch while switched): contact, hours and rates. */
+function OutletSection() {
+  const { data: me } = useMe()
+  const { data: tenant } = useMyTenant()
+  const update = useUpdateMyTenant()
+  const { hasPermission: canEdit } = useHasPermission(PERMISSIONS.TENANT_MANAGE_OWN)
+  if (!tenant || !me) return null
+
+  return (
+    <section className="max-w-4xl space-y-4 rounded-3xl border border-[#E2EBEE] bg-white p-6 shadow-2xs">
+      <div>
+        <h2 className="text-base font-semibold">Outlet: {tenant.name}</h2>
+        <p className="text-sm text-muted-foreground">
+          Contact, opening hours and the tax and service charge added to orders here.
+          {!canEdit && " Only the owner or a manager can change them."}
+        </p>
+      </div>
+      <OutletSettingsForm
+        key={tenant.id}
+        value={tenant}
+        inherited={me.rates ?? DEFAULT_RATES}
+        inheritedFrom={tenant.parentTenantId ? "main outlet's rate" : "default rate"}
+        readOnly={!canEdit}
+        isPending={update.isPending}
+        onSave={(settings) =>
+          update.mutate(settings, {
+            onSuccess: () => toast.success("Outlet settings saved"),
+            onError: (e) => toastApiError(e, "Failed to save outlet settings"),
+          })
+        }
+      />
+    </section>
   )
 }

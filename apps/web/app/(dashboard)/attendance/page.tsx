@@ -6,6 +6,7 @@ export default function AttendanceRoutePage() {
   return (
     <RequirePermission
       permissions={[PERMISSIONS.ATTENDANCE_CLOCK, PERMISSIONS.ATTENDANCE_LIST]}
+      requireAll={false}
     >
       <AttendancePage />
     </RequirePermission>

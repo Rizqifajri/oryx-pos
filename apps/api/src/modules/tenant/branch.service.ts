@@ -56,10 +56,57 @@ export class BranchService {
 
   async listBranches(ctx: UserContext) {
     const master = await this.requireMaster(ctx);
-    // branch:list alone only covers the assigned branches (ctx.tenantIds).
-    return (await this.tenantRepo.findBranches(master.id)).filter((b) =>
-      ctx.tenantIds.includes(b.id),
-    );
+    const branches = await this.tenantRepo.findBranches(master.id);
+    // Managers see every branch, deactivated ones too; branch:list alone covers
+    // the assigned active branches (ctx.tenantIds).
+    if (ctx.permissions.includes("branch:manage")) return branches;
+    return branches.filter((b) => ctx.tenantIds.includes(b.id));
+  }
+
+  /** One outlet at a glance: profile, today's numbers, menu sync, rates and (with user:list) its staff. */
+  async getBranch(ctx: UserContext, id: string) {
+    const branch = await this.requireBranch(ctx, id);
+    if (!ctx.permissions.includes("branch:manage") && !ctx.tenantIds.includes(id)) {
+      throw new AppError("Branch not found", 404);
+    }
+    const [[stats], menu, rates, openWork, staff] = await Promise.all([
+      this.tenantRepo.branchSummary([id]),
+      this.tenantRepo.menuSync(id, branch.parentTenantId!),
+      this.tenantRepo.findRates(id),
+      this.tenantRepo.countOpenWork(id),
+      ctx.permissions.includes("user:list") ? this.userRepo.findUsersByTenantId(id) : null,
+    ]);
+    return { ...branch, stats: stats ?? null, menu, rates, openWork, staff };
+  }
+
+  /**
+   * Closes an outlet for good while keeping its history: its staff can't sign in,
+   * guests can't order, it leaves the switcher and stops counting toward the plan.
+   */
+  async deactivateBranch(ctx: UserContext, id: string) {
+    const branch = await this.requireBranch(ctx, id);
+    if (branch.status === "deactivated") throw new AppError("This branch is already deactivated", 400);
+    const work = await this.tenantRepo.countOpenWork(id);
+    if (work.openSessions > 0 || work.activeOrders > 0) {
+      throw new AppError(
+        "Finish or close the open tables and orders at this branch first.",
+        409,
+        { code: "OUTLET_BUSY", details: work },
+      );
+    }
+    const updated = await this.tenantRepo.setStatus(id, "deactivated");
+    this.events.notifyTenant(id, "tenant.updated");
+    return updated;
+  }
+
+  async reactivateBranch(ctx: UserContext, id: string) {
+    const branch = await this.requireBranch(ctx, id);
+    if (branch.status !== "deactivated") throw new AppError("This branch is already active", 400);
+    // It counts toward the plan's branch limit again.
+    await this.subscriptions.assertWithinLimit(ctx, "maxBranches");
+    const updated = await this.tenantRepo.setStatus(id, "active");
+    this.events.notifyTenant(id, "tenant.updated");
+    return updated;
   }
 
   async createBranch(ctx: UserContext, input: CreateBranchInput) {
