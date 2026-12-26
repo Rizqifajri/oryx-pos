@@ -165,7 +165,7 @@ export class TenantRepository {
       this.db
         .select({ tenantId: users.tenantId, staffCount: count() })
         .from(users)
-        .where(inArray(users.tenantId, tenantIds))
+        .where(and(inArray(users.tenantId, tenantIds), isNull(users.deletedAt)))
         .groupBy(users.tenantId),
     ]);
 

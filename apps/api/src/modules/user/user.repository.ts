@@ -2,14 +2,13 @@ import { Inject, Injectable } from "@nestjs/common";
 import type { Db } from "@dio-sys-be/db";
 import type { DbOrTx } from "@dio-sys-be/db";
 import {
-  attendanceSessions,
   roles,
   tenants,
   userBranchAccess,
   userPermissionOverrides,
   users,
 } from "@dio-sys-be/db/schema";
-import { count, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { DRIZZLE } from "../../database/database.module";
 
 /**
@@ -66,7 +65,7 @@ export class UserRepository {
       .from(users)
       .innerJoin(roles, eq(roles.id, users.roleId))
       .leftJoin(tenants, eq(tenants.id, users.tenantId))
-      .where(where)
+      .where(and(isNull(users.deletedAt), where))
       .orderBy(users.name);
   }
 
@@ -96,27 +95,9 @@ export class UserRepository {
     await this.db.update(users).set(revokedSessions()).where(eq(users.id, id));
   }
 
-  /** Attendance records are payroll history: deleting the user would cascade them away. */
-  async countAttendanceSessions(id: string) {
-    const [row] = await this.db
-      .select({ n: count() })
-      .from(attendanceSessions)
-      .where(eq(attendanceSessions.userId, id));
-    return row?.n ?? 0;
-  }
-
   async findUserById(id: string) {
     const [row] = await this.list(eq(users.id, id)).limit(1);
     return row ?? null;
-  }
-
-  async findUserByEmail(email: string) {
-    const result = await this.db
-      .select({ id: users.id, email: users.email })
-      .from(users)
-      .where(eq(users.email, email))
-      .limit(1);
-    return result[0] || null;
   }
 
   async createUser(data: {
@@ -162,10 +143,12 @@ export class UserRepository {
     });
   }
 
+  /** Soft delete: history keeps pointing at the row; their sessions end now. */
   async deleteUser(id: string) {
     const result = await this.db
-      .delete(users)
-      .where(eq(users.id, id))
+      .update(users)
+      .set({ deletedAt: new Date(), ...revokedSessions() })
+      .where(and(eq(users.id, id), isNull(users.deletedAt)))
       .returning({ id: users.id, name: users.name, email: users.email });
     return result[0] || null;
   }

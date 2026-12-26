@@ -10,6 +10,7 @@ import {
   assertWithinOwnAccess,
 } from "../../common/utils/assert-permission";
 import { effectivePermissions, type PlatformAccess } from "../../common/utils/effective-permissions";
+import { isUniqueViolation, USER_EMAIL_INDEX } from "../../common/utils/unique-violation";
 import { AuthRepository } from "../auth/auth.repository";
 import { PermissionRepository } from "../permission/permission.repository";
 import { EmailService } from "../email/email.service";
@@ -174,22 +175,19 @@ export class UserService {
       }
     }
 
-    const existingUser = await this.userRepo.findUserByEmail(input.email);
-    if (existingUser) {
-      throw new AppError("Email already in use", 409);
-    }
-
     const hashedPassword = input.password
       ? await bcrypt.hash(input.password, 12)
       : null;
 
-    const created = await this.userRepo.createUser({
-      tenantId: input.tenantId ?? null,
-      roleId: input.roleId,
-      name: input.name,
-      email: input.email,
-      password: hashedPassword,
-    });
+    const created = await this.userRepo
+      .createUser({
+        tenantId: input.tenantId ?? null,
+        roleId: input.roleId,
+        name: input.name,
+        email: input.email,
+        password: hashedPassword,
+      })
+      .catch(rethrowEmailTaken);
 
     let inviteMeta: { inviteUrl: string; emailSent: boolean } | null = null;
     if (created) {
@@ -289,13 +287,6 @@ export class UserService {
       }
     }
 
-    if (input.email) {
-      const existing = await this.userRepo.findUserByEmail(input.email);
-      if (existing && existing.id !== id) {
-        throw new AppError("Email already in use", 409);
-      }
-    }
-
     const updateData: {
       name?: string;
       email?: string;
@@ -311,7 +302,7 @@ export class UserService {
       updateData.password = await bcrypt.hash(input.password, 12);
     }
 
-    return await this.userRepo.updateUser(id, updateData);
+    return await this.userRepo.updateUser(id, updateData).catch(rethrowEmailTaken);
   }
 
   async deleteUser(ctx: UserContext, id: string) {
@@ -324,13 +315,6 @@ export class UserService {
       "You can't delete a user who has more access than you",
     );
 
-    if ((await this.userRepo.countAttendanceSessions(id)) > 0) {
-      throw new AppError(
-        "This user has attendance records. Suspend them instead so their history is kept.",
-        409,
-        { code: "USER_HAS_HISTORY" },
-      );
-    }
     if (auth.scope === "GLOBAL") await this.assertKeepsAdminAfter(id, () => null);
 
     return await this.userRepo.deleteUser(id);
@@ -426,3 +410,9 @@ export class UserService {
     await this.userRepo.revokeSessions(id);
   }
 }
+
+// The live-users email index is the source of truth, so two concurrent requests can't both take an email.
+const rethrowEmailTaken = (error: unknown): never => {
+  if (isUniqueViolation(error, USER_EMAIL_INDEX)) throw new AppError("Email already in use", 409);
+  throw error;
+};

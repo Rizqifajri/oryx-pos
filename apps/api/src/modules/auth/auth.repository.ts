@@ -22,7 +22,7 @@ export class AuthRepository {
     const result = await this.db
       .select()
       .from(users)
-      .where(eq(users.email, email))
+      .where(and(eq(users.email, email), isNull(users.deletedAt)))
       .limit(1);
     return result[0] ?? null;
   }
@@ -31,7 +31,7 @@ export class AuthRepository {
     const result = await this.db
       .select()
       .from(users)
-      .where(eq(users.id, id))
+      .where(and(eq(users.id, id), isNull(users.deletedAt)))
       .limit(1);
     return result[0] ?? null;
   }
@@ -192,7 +192,7 @@ export class AuthRepository {
         .leftJoin(tenants, eq(tenants.id, users.tenantId))
         .leftJoin(rolePermissions, eq(rolePermissions.roleId, roles.id))
         .leftJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
-        .where(eq(users.id, userId)),
+        .where(and(eq(users.id, userId), isNull(users.deletedAt))),
       this.findOverrides(userId),
     ]);
 
@@ -231,7 +231,7 @@ export class AuthRepository {
   /** Every platform user's access inputs, for the "last account admin" check. */
   async findPlatformAccess() {
     // shortcut: one auth-context read per platform user; fine for a handful of Oryx staff accounts.
-    const platform = await this.db.select({ id: users.id }).from(users).where(isNull(users.tenantId));
+    const platform = await this.db.select({ id: users.id }).from(users).where(and(isNull(users.tenantId), isNull(users.deletedAt)));
     const rows = await Promise.all(
       platform.map(async ({ id }) => {
         const auth = await this.findUserAuthContext(id);

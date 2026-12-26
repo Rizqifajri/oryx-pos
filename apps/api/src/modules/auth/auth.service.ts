@@ -5,6 +5,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcrypt";
 import { jwtVerify, SignJWT } from "jose";
 import { GLOBAL_ONLY_PERMISSIONS, isPlatformPermission } from "../../common/constants/permissions";
+import { isUniqueViolation, USER_EMAIL_INDEX } from "../../common/utils/unique-violation";
 import { AppError } from "../../common/errors/app-error";
 import { deleteFromR2, toImageKey } from "../../common/lib/r2";
 import type { UserContext } from "../../common/types/user-context";
@@ -64,11 +65,6 @@ export class AuthService {
   ) {}
 
   async register(input: RegisterInput) {
-    const emailExists = await this.authRepo.findUserByEmail(input.email);
-    if (emailExists) {
-      throw new AppError("Email already registered", 409);
-    }
-
     const base = generateSlug(input.tenantName);
     const slug = await findFreeSlug(base, base, (s) =>
       this.authRepo.findTenantBySlug(s),
@@ -162,6 +158,10 @@ export class AuthService {
         tenantId: tenant.id as string,
         requestId: request.id,
       };
+    }).catch((error: unknown) => {
+      // The live-users email index decides; the whole signup rolls back.
+      if (isUniqueViolation(error, USER_EMAIL_INDEX)) throw new AppError("Email already registered", 409);
+      throw error;
     });
 
     // Best-effort, like the verification email below: the request is saved either way.

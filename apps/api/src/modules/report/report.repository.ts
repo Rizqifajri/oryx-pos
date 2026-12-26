@@ -83,6 +83,7 @@ export class ReportRepository {
       .select({ accountId: account, n: count() })
       .from(users)
       .innerJoin(tenants, eq(tenants.id, users.tenantId))
+      .where(isNull(users.deletedAt))
       .groupBy(account);
   }
 
@@ -384,7 +385,7 @@ export class ReportRepository {
   async outletStats(from: string, to: string, ids?: string[]) {
     const scope = <T extends { getSQL(): unknown }>(col: T) => (ids ? inArray(col as never, ids) : undefined);
     const [staff, tableRows, menuRows, categoryRows, orderRows, gmvRows, attendanceRows, feedbackRows] = await Promise.all([
-      this.db.select({ id: sql<string>`${users.tenantId}`, n: count() }).from(users).where(and(isNotNull(users.tenantId), scope(users.tenantId))).groupBy(users.tenantId),
+      this.db.select({ id: sql<string>`${users.tenantId}`, n: count() }).from(users).where(and(isNotNull(users.tenantId), isNull(users.deletedAt), scope(users.tenantId))).groupBy(users.tenantId),
       this.db.select({ id: tables.tenantId, n: count() }).from(tables).where(scope(tables.tenantId)).groupBy(tables.tenantId),
       this.db
         .select({ id: menus.tenantId, n: count(), available: sql<number>`(count(*) filter (where ${menus.isAvailable}))::int` })

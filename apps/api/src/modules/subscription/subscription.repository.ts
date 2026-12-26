@@ -134,7 +134,7 @@ export class SubscriptionRepository {
       .select({ n: count() })
       .from(users)
       .innerJoin(tenants, eq(users.tenantId, tenants.id))
-      .where(or(eq(tenants.id, masterTenantId), eq(tenants.parentTenantId, masterTenantId)));
+      .where(and(or(eq(tenants.id, masterTenantId), eq(tenants.parentTenantId, masterTenantId)), isNull(users.deletedAt)));
     return row?.n ?? 0;
   }
 
@@ -238,7 +238,7 @@ export class SubscriptionRepository {
     const [row] = await this.db
       .select({ name: users.name, email: users.email, phone: users.phone })
       .from(users)
-      .where(eq(users.tenantId, tenantId))
+      .where(and(eq(users.tenantId, tenantId), isNull(users.deletedAt)))
       .orderBy(asc(users.createdAt))
       .limit(1);
     return row ?? null;
